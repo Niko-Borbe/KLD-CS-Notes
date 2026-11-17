@@ -18,6 +18,15 @@ link() { # link <source> <target>
   echo "linked   $dst"
 }
 
+# Install kld.cls where TeX itself looks (TEXMFHOME), so a plain `lualatex`
+# finds it too, not only latexmk. The class follows the symlink to find fonts/.
+texmfhome=$( (kpsewhich -var-value TEXMFHOME 2>/dev/null || true) | head -n1 )
+case "$texmfhome" in
+  ""|*"{"*|*","*|*":"*) texmfhome="$HOME/texmf" ;;
+esac
+texmfhome=${texmfhome/#\~/$HOME}
+link "$root/kld.cls" "$texmfhome/tex/latex/kld/kld.cls"
+
 link "$root/config/latexmkrc" "${XDG_CONFIG_HOME:-$HOME/.config}/latexmk/latexmkrc"
 link "$root/config/chktexrc"  "$HOME/.chktexrc"
 link "$root/config/texlab.lua" "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/lua/plugins/texlab.lua"

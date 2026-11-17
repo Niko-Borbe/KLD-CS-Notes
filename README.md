@@ -45,13 +45,13 @@ Conventions:
 | latexindent           | Formatter                                                   |
 | Neovim (LazyVim)      | Editor; the LSP setup is in `config/texlab.lua`             |
 | Git and `gh`          | Version control and GitHub                                  |
-| Ortica, Geist, Geist Mono | Body, sans and monospace fonts                          |
+| Geist, Ortica, Geist Mono, Lete Sans Math | Body text, headings and emphasis, code, math (see `fonts/README.md`) |
 
 ## Quick start (Termux)
 
 1. Install the tools: `pkg install git gh neovim texlab`, plus a TeX Live
-   installation that includes `lualatex`, `latexmk`, `chktex` and
-   `latexindent`. Termux's `texlive-installer` package provides the installer.
+   installation that includes `lualatex`, `latexmk`, `chktex`, `latexindent`
+   and the `unicode-math` package (check with `kpsewhich unicode-math.sty`). Termux's `texlive-installer` package provides the installer.
 2. Clone and run the setup script:
 
    ```sh
@@ -60,10 +60,13 @@ Conventions:
    scripts/setup-termux.sh
    ```
 
-   It symlinks the files in `config/` to where each tool looks for them
+   It symlinks `kld.cls` into `~/texmf/tex/latex/kld/` (so any LaTeX run can
+   find the class) and the files in `config/` to where each tool looks for them
    (`~/.config/latexmk/latexmkrc`, `~/.chktexrc`,
    `~/.config/nvim/lua/plugins/texlab.lua`, and an entry in
-   `~/.indentconfig.yaml`) and lists any missing tools.
+   `~/.indentconfig.yaml`). It then lists any missing tools. The script is a
+   convenience, not a requirement: it only creates those links, and you can
+   make them by hand with `ln -s`.
 3. Put the font files in `fonts/` (see `fonts/README.md`).
 
 ## Daily workflow
@@ -75,16 +78,21 @@ nvim computer-architecture/01-number-systems.tex               # :w builds the P
 git add -A && git commit -m "computer-architecture: number systems" && git push
 ```
 
-Build by hand with `latexmk <file>.tex` from anywhere in the repo.
+Build by hand with `latexmk <file>.tex` from anywhere in the repo (a plain
+`lualatex <file>.tex` works too once the setup script has run).
 `latexmk -C <file>.tex` removes the build files. In Neovim, `<leader>cb` builds
 and `<leader>cc` cleans.
 
 ## The `kld` class
 
-`kld.cls` is the custom format for these notes: A4, 2.5 cm margins, Ortica for
-text, Geist for sans-serif and Geist Mono for code, with `hyperref` links.
-It is a starter. Headings, headers and footers, and the callout and code
-environments are still to be defined. It finds the `fonts/` directory from its
+`kld.cls` is the custom format for these notes: A4, 2.5 cm margins, `hyperref`
+links, and three fonts with fixed roles. Geist is the body font, including
+`\textbf` and `\textit`. Ortica sets the title, the headings and `\emph` (the
+"key idea"). Geist Mono sets code (`\texttt`, `verbatim`, listings). Math is set
+in Lete Sans Math through `unicode-math`, and the class loads `amsmath`, so
+`align`, `pmatrix` and friends work out of the box. Math symbols in headings
+work too (the class loads `hyperref` with `psdextra`). It is a starter. Headers and footers,
+and the callout and code environments are still to be defined. It finds the `fonts/` directory from its
 own location, so the same `\documentclass{kld}` works from every course
 directory.
 
