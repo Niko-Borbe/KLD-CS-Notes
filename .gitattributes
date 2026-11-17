@@ -1,0 +1,7 @@
+* text=auto eol=lf
+
+# Fonts and PDFs are binary: never diff or merge them as text
+*.otf binary
+*.ttf binary
+*.woff2 binary
+*.pdf binary

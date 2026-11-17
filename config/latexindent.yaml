@@ -1,0 +1,6 @@
+# latexindent settings (used by texlab's formatter).
+# scripts/setup-termux.sh registers this file in ~/.indentconfig.yaml, because
+# latexindent does not search parent directories for settings.
+
+# two spaces, like .editorconfig (latexindent's own default is a tab)
+defaultIndent: "  "

@@ -1,0 +1,13 @@
+# ChkTeX settings (read by chktex, and therefore by texlab's diagnostics).
+# Installed by scripts/setup-termux.sh as ~/.chktexrc, because chktex only
+# looks in the current directory and $HOME, not in parent directories.
+#
+# Muted warnings (noisy for lecture notes):
+#   1   command terminated with space
+#   12  interword spacing (\ ) should perhaps be used
+#   13  intersentence spacing (\@) should perhaps be used
+#   36  you should put a space in front of / after parenthesis
+CmdLine
+{
+    -n1 -n12 -n13 -n36
+}
