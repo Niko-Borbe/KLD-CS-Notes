@@ -12,9 +12,11 @@ KLD-CS-Notes/
 ├── kld.cls                  custom document class (the notes format)
 ├── fonts/                   Ortica, Geist, Geist Mono (see fonts/README.md)
 ├── computer-architecture/   one directory per course
+│   ├── course.tex           course code and name (page header)
 │   ├── README.md            course references
 │   └── 01-number-systems.tex
 ├── operating-systems/
+│   ├── course.tex
 │   └── 01-processes.tex
 ├── templates/note.tex       skeleton for new notes
 ├── scripts/
@@ -22,6 +24,7 @@ KLD-CS-Notes/
 │   ├── new-course.sh        create a course directory
 │   └── new-note.sh          create the next numbered note in a course
 ├── config/                  shared tool configs (latexmk, texlab, chktex, latexindent)
+├── CONTEXT.md               project briefing (decisions, internals, status) for handing over
 ├── .editorconfig  .gitattributes  .gitignore
 └── README.md
 ```
@@ -32,6 +35,8 @@ Conventions:
   (`computer-architecture`, not `Computer Architecture`); spaces in paths cause
   trouble for TeX and shell tools.
 - Notes are numbered `NN-topic.tex` and start with `\documentclass{kld}`.
+- Each course directory has a `course.tex` with the course code and name; the
+  class loads it for every note in that directory.
 - Build output (`*.pdf`, `*.aux`, ...) is gitignored. Only sources are committed.
 
 ## Tooling
@@ -72,7 +77,7 @@ Conventions:
 ## Daily workflow
 
 ```sh
-scripts/new-course.sh "Computer Architecture"                  # once per course
+scripts/new-course.sh "Computer Architecture" BSCS203          # once per course
 scripts/new-note.sh computer-architecture "Number Systems"     # one per topic
 nvim computer-architecture/01-number-systems.tex               # :w builds the PDF
 git add -A && git commit -m "computer-architecture: number systems" && git push
@@ -85,16 +90,48 @@ and `<leader>cc` cleans.
 
 ## The `kld` class
 
-`kld.cls` is the custom format for these notes: A4, 2.5 cm margins, `hyperref`
-links, and three fonts with fixed roles. Geist is the body font, including
-`\textbf` and `\textit`. Ortica sets the title, the headings and `\emph` (the
-"key idea"). Geist Mono sets code (`\texttt`, `verbatim`, listings). Math is set
-in Lete Sans Math through `unicode-math`, and the class loads `amsmath`, so
-`align`, `pmatrix` and friends work out of the box. Math symbols in headings
-work too (the class loads `hyperref` with `psdextra`). It is a starter. Headers and footers,
-and the callout and code environments are still to be defined. It finds the `fonts/` directory from its
-own location, so the same `\documentclass{kld}` works from every course
+`kld.cls` is the custom format for these notes. It is a starter: callouts and
+code environments are still to be defined. It finds the `fonts/` directory from
+its own location, so the same `\documentclass{kld}` works from every course
 directory.
+
+**Page.** A4 at 10 pt, set up for printing and filing in a folder with the
+fastener at the top: 2 cm top margin, 0.5 cm margins at the sides and bottom.
+The margins are set with `geometry` using `includeall`, so they apply to the
+whole body (header, text, footer and margin notes). That leaves a 16 cm text
+block and, 0.5 cm to its right, a 3.5 cm column for short margin notes
+(`\marginpar{...}`; add `\reversemarginpar` to put them on the left). The
+geometry frames are drawn (`showframe`) while the layout is being worked out;
+use `\documentclass[noframe]{kld}` to hide them. Note that 0.5 cm is inside the
+unprintable area of many printers.
+
+**Header and footer** (`fancyhdr`):
+
+| | Left | Right |
+| --- | --- | --- |
+| Header, line 1 | course code (Geist Mono italic), course name (Geist bold) | author |
+| Header, line 2 | `Section N: section title` (Ortica); the note's title on the first page | date |
+| Footer | copyright notice (Geist Mono) | `page of pages` |
+
+A rule runs under the header. Long section titles are scaled down to fit on
+one line. The values come from:
+
+- `course.tex` in the course directory: `\coursecode{BSCS203}` and
+  `\course{Computer Architecture}` (optionally `\author{...}` or
+  `\copyrightnotice{...}` for the whole course);
+- the note itself: `\title`, `\author` and `\date` (which defaults to today);
+- the copyright notice defaults to `Copyright © <year> <author>`; override it
+  with `\copyrightnotice{...}`.
+
+The "of N" page count is written on the first run and read on the next, so the
+first build shows `of ?` (`latexmk` and the texlab build rerun by themselves).
+
+**Fonts and math.** Geist is the body font, including `\textbf` and `\textit`.
+Ortica sets the title, the headings and `\emph` (the "key idea"). Geist Mono sets
+code (`\texttt`, `verbatim`, listings). Math is set in Lete Sans Math through
+`unicode-math`, and the class loads `amsmath`, so `align`, `pmatrix` and friends
+work out of the box. Math symbols in headings work too (the class loads
+`hyperref` with `psdextra`).
 
 ## References
 
@@ -108,6 +145,6 @@ directory.
 
 ## Roadmap
 
-- Define the `kld` format (headings, headers and footers, callouts, code listings)
+- Finish the `kld` format (callouts, code listings)
 - Build PDFs on GitHub Actions and publish them as release assets
 - Add a license (notes and fonts)

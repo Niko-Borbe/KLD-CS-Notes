@@ -1,8 +1,16 @@
 % kld.cls -- KLD CS Notes class (starter; format details still to be defined)
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{kld}[2026/11/16 KLD CS Notes]
+\ProvidesClass{kld}[2026/11/18 KLD CS Notes]
 
-\LoadClass[11pt,a4paper]{article}
+% Class options: `noframe` hides the geometry frames that are shown while the
+% layout is being worked out. Anything else is passed on to article.
+\newif\ifkld@frame
+\kld@frametrue
+\DeclareOption{noframe}{\kld@framefalse}
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}
+\ProcessOptions\relax
+
+\LoadClass[10pt,a4paper]{article}
 
 \RequirePackage{iftex}
 \RequireLuaTeX
@@ -22,7 +30,17 @@
   tex.sprint(-2, p:match("^(.*)/[^/]*$") or ".")}}
 \edef\kld@fonts{\kld@root/fonts}
 
-\RequirePackage[margin=2.5cm]{geometry}
+% --- Page layout. The printed notes are filed in a folder with the fastener at
+% --- the top, hence the 2 cm top margin. `includeall` makes the margins apply
+% --- to the whole body (header, text, footer and the margin-note column), so
+% --- the text block is 21 - 0.5 - 0.5 - 0.5 - 3.5 = 16 cm wide, with a 3.5 cm
+% --- column for \marginpar notes, 0.5 cm to its left. Notes go on the right
+% --- (use \reversemarginpar for the left).
+\ifkld@frame\PassOptionsToPackage{showframe}{geometry}\fi
+\RequirePackage[a4paper, includeall,
+  top=2cm, bottom=0.5cm, left=0.5cm, right=0.5cm,
+  marginparwidth=3.5cm, marginparsep=0.5cm,
+  headheight=22pt, headsep=8pt, footskip=12pt]{geometry}
 \RequirePackage{amsmath}   % before unicode-math, which is loaded with the fonts
 \RequirePackage{fontspec}
 
@@ -96,6 +114,7 @@
   \ClassWarning{kld}{Using Latin Modern instead of Geist, Ortica, Geist Mono and Lete Sans Math}
   \let\kld@titlefont\bfseries
   \let\kld@headfont\bfseries
+  \let\kld@ortica\itshape
 \fi
 
 % Same as article's title block (centred), with the title set in Ortica Angular.
@@ -140,10 +159,80 @@
   {-1em}%
   {\normalfont\normalsize\kld@headfont}}
 
+% --- Course metadata, shown in the page header. Set it once per course in
+% --- <course-dir>/course.tex, which is loaded automatically (see the end).
+\gdef\kld@coursecode{}
+\gdef\kld@coursename{}
+\newcommand\coursecode[1]{\gdef\kld@coursecode{#1}}  % e.g. \coursecode{BSCS203}
+\newcommand\course[1]{\gdef\kld@coursename{#1}}      % e.g. \course{Computer Architecture}
+\gdef\kld@copyright{Copyright \copyright\ \the\year\ \kld@author}
+\newcommand\copyrightnotice[1]{\gdef\kld@copyright{#1}}
+
+% \maketitle empties \@title, \@author and \@date once it has run, so keep our
+% own copies for the header and footer, which are typeset later.
+\gdef\kld@title{}
+\gdef\kld@author{}
+\gdef\kld@date{\today}
+\let\kld@settitle\title
+\let\kld@setauthor\author
+\let\kld@setdate\date
+\renewcommand\title[1]{\kld@settitle{#1}\gdef\kld@title{#1}}
+\renewcommand\author[1]{\kld@setauthor{#1}\gdef\kld@author{#1}}
+\renewcommand\date[1]{\kld@setdate{#1}\gdef\kld@date{#1}}
+\author{}   % so a note without \author does not stop with an error
+
+% --- "page of pages" for the footer: the last page number is written to the
+% --- .aux file at the end of the run, so a first run shows "?" (latexmk reruns).
+\gdef\kld@totalpages{?}
+\AtEndDocument{\clearpage
+  \immediate\write\@mainaux{\string\gdef\string\kld@totalpages
+    {\the\numexpr\value{page}-1\relax}}}
+
+% --- Running header and footer (fancyhdr)
+% ---   header, left:  <course code> (Geist Mono italic) <course> (Geist bold)
+% ---                  Section N: <section title> (Ortica)
+% ---          right:  author, date; a rule underneath
+% ---   footer, left:  copyright notice (Geist Mono); right: page of pages
+% --- Before the first \section the second header line shows the \title.
+\RequirePackage{fancyhdr}
+\RequirePackage{graphicx}
+\newcommand\kld@codefont{\ttfamily\itshape}
+% One header line that never wraps: scaled down if wider than #1.
+% (\leavevmode: a box straight after \\ would otherwise open an extra line.)
+\newcommand\kld@fit[2]{%
+  \leavevmode\setbox\z@\hbox{#2}%
+  \ifdim\wd\z@>#1\relax\resizebox{#1}{!}{\unhbox\z@}\else\box\z@\fi}
+\newcommand\kld@pagestyle{%
+  \fancyhf{}%
+  \renewcommand\headrulewidth{0.4pt}%
+  \renewcommand\footrulewidth{0pt}%
+  \fancyhead[L]{\small
+    \kld@fit{0.62\headwidth}{{\kld@codefont\kld@coursecode}\ {\bfseries\kld@coursename}}\\
+    \kld@fit{0.62\headwidth}{\kld@ortica\rightmark}}%
+  \fancyhead[R]{\small
+    \kld@fit{0.36\headwidth}{\kld@author}\\
+    \kld@fit{0.36\headwidth}{\kld@date}}%
+  \fancyfoot[L]{\footnotesize\ttfamily\kld@copyright}%
+  \fancyfoot[R]{\footnotesize\thepage\ of \kld@totalpages}}
+\pagestyle{fancy}
+\kld@pagestyle
+\fancypagestyle{plain}{\kld@pagestyle}  % \maketitle switches page 1 to `plain`
+
+% The mark shown in the header: "Section 2: Registers and memory".
+\renewcommand\sectionmark[1]{\markright{Section \thesection: #1}}
+\def\subsectionmark#1{}  % fancyhdr would replace the mark with the subsection's
+\AtBeginDocument{\markright{\kld@title}}
+
 % psdextra lets math symbols (\alpha, \leq, \sum, ...) appear in headings:
 % without it, hyperref fails to build the PDF bookmark when unicode-math is used.
 \RequirePackage[hidelinks,psdextra]{hyperref}
 
-% TODO: headings, headers/footers, callout and code environments.
+% Per-course settings (\coursecode, \course, and optionally \author or
+% \copyrightnotice) live in course.tex next to the notes. It is loaded here if
+% it exists, so every note in the directory shares it; a note can override any
+% of it in its own preamble.
+\InputIfFileExists{course.tex}{}{}
+
+% TODO: callout and code environments.
 
 \endinput

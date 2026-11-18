@@ -1,0 +1,314 @@
+diff --git a/README.md b/README.md
+index 72af982..fec9a39 100644
+--- a/README.md
++++ b/README.md
+@@ -12,9 +12,11 @@ KLD-CS-Notes/
+ ├── kld.cls                  custom document class (the notes format)
+ ├── fonts/                   Ortica, Geist, Geist Mono (see fonts/README.md)
+ ├── computer-architecture/   one directory per course
++│   ├── course.tex           course code and name (page header)
+ │   ├── README.md            course references
+ │   └── 01-number-systems.tex
+ ├── operating-systems/
++│   ├── course.tex
+ │   └── 01-processes.tex
+ ├── templates/note.tex       skeleton for new notes
+ ├── scripts/
+@@ -32,6 +34,8 @@ Conventions:
+   (`computer-architecture`, not `Computer Architecture`); spaces in paths cause
+   trouble for TeX and shell tools.
+ - Notes are numbered `NN-topic.tex` and start with `\documentclass{kld}`.
++- Each course directory has a `course.tex` with the course code and name; the
++  class loads it for every note in that directory.
+ - Build output (`*.pdf`, `*.aux`, ...) is gitignored. Only sources are committed.
+ 
+ ## Tooling
+@@ -72,7 +76,7 @@ Conventions:
+ ## Daily workflow
+ 
+ ```sh
+-scripts/new-course.sh "Computer Architecture"                  # once per course
++scripts/new-course.sh "Computer Architecture" BSCS203          # once per course
+ scripts/new-note.sh computer-architecture "Number Systems"     # one per topic
+ nvim computer-architecture/01-number-systems.tex               # :w builds the PDF
+ git add -A && git commit -m "computer-architecture: number systems" && git push
+@@ -85,17 +89,49 @@ and `<leader>cc` cleans.
+ 
+ ## The `kld` class
+ 
+-`kld.cls` is the custom format for these notes: A4, 2.5 cm margins, `hyperref`
+-links, and three fonts with fixed roles. Geist is the body font, including
+-`\textbf` and `\textit`. Ortica sets the title, the headings and `\emph` (the
+-"key idea"). Geist Mono sets code (`\texttt`, `verbatim`, listings). Math is set
+-in Lete Sans Math through `unicode-math`, and the class loads `amsmath`, so
+-`align`, `pmatrix` and friends work out of the box. Math symbols in headings
+-work too (the class loads `hyperref` with `psdextra`). It is a starter. Headers and footers,
+-and the callout and code environments are still to be defined. It finds the `fonts/` directory from its
+-own location, so the same `\documentclass{kld}` works from every course
++`kld.cls` is the custom format for these notes. It is a starter: callouts and
++code environments are still to be defined. It finds the `fonts/` directory from
++its own location, so the same `\documentclass{kld}` works from every course
+ directory.
+ 
++**Page.** A4 at 10 pt, set up for printing and filing in a folder with the
++fastener at the top: 2 cm top margin, 0.5 cm margins at the sides and bottom.
++The margins are set with `geometry` using `includeall`, so they apply to the
++whole body (header, text, footer and margin notes). That leaves a 16 cm text
++block and, 0.5 cm to its right, a 3.5 cm column for short margin notes
++(`\marginpar{...}`; add `\reversemarginpar` to put them on the left). The
++geometry frames are drawn (`showframe`) while the layout is being worked out;
++use `\documentclass[noframe]{kld}` to hide them. Note that 0.5 cm is inside the
++unprintable area of many printers.
++
++**Header and footer** (`fancyhdr`):
++
++| | Left | Right |
++| --- | --- | --- |
++| Header, line 1 | course code (Geist Mono italic), course name (Geist bold) | author |
++| Header, line 2 | `Section N: section title` (Ortica); the note's title on the first page | date |
++| Footer | copyright notice (Geist Mono) | `page of pages` |
++
++A rule runs under the header. Long section titles are scaled down to fit on
++one line. The values come from:
++
++- `course.tex` in the course directory: `\coursecode{BSCS203}` and
++  `\course{Computer Architecture}` (optionally `\author{...}` or
++  `\copyrightnotice{...}` for the whole course);
++- the note itself: `\title`, `\author` and `\date` (which defaults to today);
++- the copyright notice defaults to `Copyright © <year> <author>`; override it
++  with `\copyrightnotice{...}`.
++
++The "of N" page count is written on the first run and read on the next, so the
++first build shows `of ?` (`latexmk` and the texlab build rerun by themselves).
++
++**Fonts and math.** Geist is the body font, including `\textbf` and `\textit`.
++Ortica sets the title, the headings and `\emph` (the "key idea"). Geist Mono sets
++code (`\texttt`, `verbatim`, listings). Math is set in Lete Sans Math through
++`unicode-math`, and the class loads `amsmath`, so `align`, `pmatrix` and friends
++work out of the box. Math symbols in headings work too (the class loads
++`hyperref` with `psdextra`).
++
+ ## References
+ 
+ - Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau, *Operating Systems:
+@@ -108,6 +144,6 @@ directory.
+ 
+ ## Roadmap
+ 
+-- Define the `kld` format (headings, headers and footers, callouts, code listings)
++- Finish the `kld` format (callouts, code listings)
+ - Build PDFs on GitHub Actions and publish them as release assets
+ - Add a license (notes and fonts)
+diff --git a/computer-architecture/course.tex b/computer-architecture/course.tex
+new file mode 100644
+index 0000000..5eb7fbc
+--- /dev/null
++++ b/computer-architecture/course.tex
+@@ -0,0 +1,6 @@
++% Course settings, loaded automatically by kld.cls for every note in this
++% directory. A note can override any of them in its own preamble.
++\coursecode{CODE000}        % TODO: the real course code, e.g. BSCS203
++\course{Computer Architecture}            % page header, top line (Geist bold)
++% \author{Your Name}      % page header, right; also the copyright holder
++% \copyrightnotice{Copyright \copyright\ 2026 Your Name}   % page footer, left
+diff --git a/kld.cls b/kld.cls
+index 487207b..48c31d8 100644
+--- a/kld.cls
++++ b/kld.cls
+@@ -1,8 +1,16 @@
+ % kld.cls -- KLD CS Notes class (starter; format details still to be defined)
+ \NeedsTeXFormat{LaTeX2e}
+-\ProvidesClass{kld}[2026/11/16 KLD CS Notes]
++\ProvidesClass{kld}[2026/11/18 KLD CS Notes]
+ 
+-\LoadClass[11pt,a4paper]{article}
++% Class options: `noframe` hides the geometry frames that are shown while the
++% layout is being worked out. Anything else is passed on to article.
++\newif\ifkld@frame
++\kld@frametrue
++\DeclareOption{noframe}{\kld@framefalse}
++\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}
++\ProcessOptions\relax
++
++\LoadClass[10pt,a4paper]{article}
+ 
+ \RequirePackage{iftex}
+ \RequireLuaTeX
+@@ -22,7 +30,17 @@
+   tex.sprint(-2, p:match("^(.*)/[^/]*$") or ".")}}
+ \edef\kld@fonts{\kld@root/fonts}
+ 
+-\RequirePackage[margin=2.5cm]{geometry}
++% --- Page layout. The printed notes are filed in a folder with the fastener at
++% --- the top, hence the 2 cm top margin. `includeall` makes the margins apply
++% --- to the whole body (header, text, footer and the margin-note column), so
++% --- the text block is 21 - 0.5 - 0.5 - 0.5 - 3.5 = 16 cm wide, with a 3.5 cm
++% --- column for \marginpar notes, 0.5 cm to its left. Notes go on the right
++% --- (use \reversemarginpar for the left).
++\ifkld@frame\PassOptionsToPackage{showframe}{geometry}\fi
++\RequirePackage[a4paper, includeall,
++  top=2cm, bottom=0.5cm, left=0.5cm, right=0.5cm,
++  marginparwidth=3.5cm, marginparsep=0.5cm,
++  headheight=22pt, headsep=8pt, footskip=12pt]{geometry}
+ \RequirePackage{amsmath}   % before unicode-math, which is loaded with the fonts
+ \RequirePackage{fontspec}
+ 
+@@ -96,6 +114,7 @@
+   \ClassWarning{kld}{Using Latin Modern instead of Geist, Ortica, Geist Mono and Lete Sans Math}
+   \let\kld@titlefont\bfseries
+   \let\kld@headfont\bfseries
++  \let\kld@ortica\itshape
+ \fi
+ 
+ % Same as article's title block (centred), with the title set in Ortica Angular.
+@@ -140,10 +159,80 @@
+   {-1em}%
+   {\normalfont\normalsize\kld@headfont}}
+ 
++% --- Course metadata, shown in the page header. Set it once per course in
++% --- <course-dir>/course.tex, which is loaded automatically (see the end).
++\gdef\kld@coursecode{}
++\gdef\kld@coursename{}
++\newcommand\coursecode[1]{\gdef\kld@coursecode{#1}}  % e.g. \coursecode{BSCS203}
++\newcommand\course[1]{\gdef\kld@coursename{#1}}      % e.g. \course{Computer Architecture}
++\gdef\kld@copyright{Copyright \copyright\ \the\year\ \kld@author}
++\newcommand\copyrightnotice[1]{\gdef\kld@copyright{#1}}
++
++% \maketitle empties \@title, \@author and \@date once it has run, so keep our
++% own copies for the header and footer, which are typeset later.
++\gdef\kld@title{}
++\gdef\kld@author{}
++\gdef\kld@date{\today}
++\let\kld@settitle\title
++\let\kld@setauthor\author
++\let\kld@setdate\date
++\renewcommand\title[1]{\kld@settitle{#1}\gdef\kld@title{#1}}
++\renewcommand\author[1]{\kld@setauthor{#1}\gdef\kld@author{#1}}
++\renewcommand\date[1]{\kld@setdate{#1}\gdef\kld@date{#1}}
++\author{}   % so a note without \author does not stop with an error
++
++% --- "page of pages" for the footer: the last page number is written to the
++% --- .aux file at the end of the run, so a first run shows "?" (latexmk reruns).
++\gdef\kld@totalpages{?}
++\AtEndDocument{\clearpage
++  \immediate\write\@mainaux{\string\gdef\string\kld@totalpages
++    {\the\numexpr\value{page}-1\relax}}}
++
++% --- Running header and footer (fancyhdr)
++% ---   header, left:  <course code> (Geist Mono italic) <course> (Geist bold)
++% ---                  Section N: <section title> (Ortica)
++% ---          right:  author, date; a rule underneath
++% ---   footer, left:  copyright notice (Geist Mono); right: page of pages
++% --- Before the first \section the second header line shows the \title.
++\RequirePackage{fancyhdr}
++\RequirePackage{graphicx}
++\newcommand\kld@codefont{\ttfamily\itshape}
++% One header line that never wraps: scaled down if wider than #1.
++% (\leavevmode: a box straight after \\ would otherwise open an extra line.)
++\newcommand\kld@fit[2]{%
++  \leavevmode\setbox\z@\hbox{#2}%
++  \ifdim\wd\z@>#1\relax\resizebox{#1}{!}{\unhbox\z@}\else\box\z@\fi}
++\newcommand\kld@pagestyle{%
++  \fancyhf{}%
++  \renewcommand\headrulewidth{0.4pt}%
++  \renewcommand\footrulewidth{0pt}%
++  \fancyhead[L]{\small
++    \kld@fit{0.62\headwidth}{{\kld@codefont\kld@coursecode}\ {\bfseries\kld@coursename}}\\
++    \kld@fit{0.62\headwidth}{\kld@ortica\rightmark}}%
++  \fancyhead[R]{\small
++    \kld@fit{0.36\headwidth}{\kld@author}\\
++    \kld@fit{0.36\headwidth}{\kld@date}}%
++  \fancyfoot[L]{\footnotesize\ttfamily\kld@copyright}%
++  \fancyfoot[R]{\footnotesize\thepage\ of \kld@totalpages}}
++\pagestyle{fancy}
++\kld@pagestyle
++\fancypagestyle{plain}{\kld@pagestyle}  % \maketitle switches page 1 to `plain`
++
++% The mark shown in the header: "Section 2: Registers and memory".
++\renewcommand\sectionmark[1]{\markright{Section \thesection: #1}}
++\def\subsectionmark#1{}  % fancyhdr would replace the mark with the subsection's
++\AtBeginDocument{\markright{\kld@title}}
++
+ % psdextra lets math symbols (\alpha, \leq, \sum, ...) appear in headings:
+ % without it, hyperref fails to build the PDF bookmark when unicode-math is used.
+ \RequirePackage[hidelinks,psdextra]{hyperref}
+ 
+-% TODO: headings, headers/footers, callout and code environments.
++% Per-course settings (\coursecode, \course, and optionally \author or
++% \copyrightnotice) live in course.tex next to the notes. It is loaded here if
++% it exists, so every note in the directory shares it; a note can override any
++% of it in its own preamble.
++\InputIfFileExists{course.tex}{}{}
++
++% TODO: callout and code environments.
+ 
+ \endinput
+diff --git a/operating-systems/course.tex b/operating-systems/course.tex
+new file mode 100644
+index 0000000..3060d78
+--- /dev/null
++++ b/operating-systems/course.tex
+@@ -0,0 +1,6 @@
++% Course settings, loaded automatically by kld.cls for every note in this
++% directory. A note can override any of them in its own preamble.
++\coursecode{CODE000}        % TODO: the real course code, e.g. BSCS203
++\course{Operating Systems}            % page header, top line (Geist bold)
++% \author{Your Name}      % page header, right; also the copyright holder
++% \copyrightnotice{Copyright \copyright\ 2026 Your Name}   % page footer, left
+diff --git a/scripts/new-course.sh b/scripts/new-course.sh
+index de21c9a..f0fd759 100755
+--- a/scripts/new-course.sh
++++ b/scripts/new-course.sh
+@@ -1,12 +1,19 @@
+ #!/usr/bin/env bash
+-# Create a course directory (kebab-case, no spaces) with a README.
+-# Usage: scripts/new-course.sh "Computer Architecture"
++# Create a course directory (kebab-case, no spaces) with a README and a
++# course.tex that holds the course code and name shown in the page header.
++# Usage: scripts/new-course.sh "Course Name" [COURSECODE]
++#   e.g. scripts/new-course.sh "Computer Architecture" BSCS203
++# Without a code, a placeholder (CODE000) is written; edit course.tex later.
+ set -euo pipefail
+ 
+-[ $# -ge 1 ] || { echo "usage: $0 \"Course Name\"" >&2; exit 1; }
++if [ $# -lt 1 ] || [ $# -gt 2 ]; then
++  echo "usage: $0 \"Course Name\" [COURSECODE]" >&2
++  exit 1
++fi
+ 
+ root=$(cd "$(dirname "$0")/.." && pwd)
+-name="$*"
++name="$1"
++code="${2:-CODE000}"
+ slug=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
+ [ -n "$slug" ] || { echo "error: course name has no usable characters" >&2; exit 1; }
+ 
+@@ -14,6 +21,15 @@ dir="$root/$slug"
+ [ ! -e "$dir" ] || { echo "error: $slug/ already exists" >&2; exit 1; }
+ mkdir -p "$dir"
+ 
++cat > "$dir/course.tex" <<EOF
++% Course settings, loaded automatically by kld.cls for every note in this
++% directory. A note can override any of them in its own preamble.
++\\coursecode{$code}        % page header, top line (Geist Mono italic)
++\\course{$name}            % page header, top line (Geist bold)
++% \\author{Your Name}      % page header, right; also the copyright holder
++% \\copyrightnotice{Copyright \\copyright\\ 2026 Your Name}   % page footer, left
++EOF
++
+ cat > "$dir/README.md" <<EOF
+ # $name
+ 
+@@ -23,9 +39,11 @@ Add a note with:
+ 
+     scripts/new-note.sh $slug "Topic title"
+ 
++The course code and name in the page header come from \`course.tex\`.
++
+ ## References
+ 
+ - (list the books, lectures and papers these notes are based on)
+ EOF
+ 
+-echo "created $slug/"
++echo "created $slug/ (README.md, course.tex)"
