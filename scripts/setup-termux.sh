@@ -18,14 +18,22 @@ link() { # link <source> <target>
   echo "linked   $dst"
 }
 
-# Install kld.cls where TeX itself looks (TEXMFHOME), so a plain `lualatex`
-# finds it too, not only latexmk. The class follows the symlink to find fonts/.
+# Install kld-cs-notes.cls where TeX itself looks (TEXMFHOME), so a plain
+# `lualatex` finds it too, not only latexmk. The class follows the symlink to
+# find fonts/.
 texmfhome=$( (kpsewhich -var-value TEXMFHOME 2>/dev/null || true) | head -n1 )
 case "$texmfhome" in
   ""|*"{"*|*","*|*":"*) texmfhome="$HOME/texmf" ;;
 esac
 texmfhome=${texmfhome/#\~/$HOME}
-link "$root/kld.cls" "$texmfhome/tex/latex/kld/kld.cls"
+link "$root/kld-cs-notes.cls" "$texmfhome/tex/latex/kld-cs-notes/kld-cs-notes.cls"
+# remove the link of the class's old name (kld.cls), if an earlier setup made it
+old="$texmfhome/tex/latex/kld/kld.cls"
+if [ -L "$old" ]; then
+  rm "$old"
+  rmdir "$(dirname "$old")" 2>/dev/null || true
+  echo "removed  $old (old class name)"
+fi
 
 link "$root/config/latexmkrc" "${XDG_CONFIG_HOME:-$HOME/.config}/latexmk/latexmkrc"
 link "$root/config/chktexrc"  "$HOME/.chktexrc"

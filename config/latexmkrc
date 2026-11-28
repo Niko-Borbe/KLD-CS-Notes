@@ -6,16 +6,16 @@ $pdf_mode  = 4;                                   # 4 = lualatex
 $lualatex  = 'lualatex -interaction=nonstopmode -file-line-error %O %S';
 $clean_ext = 'synctex.gz run.xml bbl';
 
-# Make \documentclass{kld} resolvable from any course subdirectory: walk up
+# Make \documentclass{kld-cs-notes} resolvable from any course subdirectory: walk up
 # from the current directory (and from each file given on the command line)
-# until a directory containing kld.cls is found, then add it to TEXINPUTS.
+# until a directory containing kld-cs-notes.cls is found, then add it to TEXINPUTS.
 use Cwd qw(getcwd abs_path);
 use File::Basename qw(dirname);
 
-sub kld_find_root {
+sub find_class_root {
   my $d = shift;
   while (defined $d && $d ne '' && $d ne '/') {
-    return $d if -f "$d/kld.cls";
+    return $d if -f "$d/kld-cs-notes.cls";
     $d =~ s{/[^/]*$}{};
   }
   return '';
@@ -29,7 +29,7 @@ sub kld_find_root {
     push @starts, dirname($p) if defined $p && -e $p;
   }
   foreach my $start (@starts) {
-    my $root = kld_find_root($start);
+    my $root = find_class_root($start);
     next unless $root;
     my $old = defined $ENV{TEXINPUTS} ? $ENV{TEXINPUTS} : '';
     $old .= ':' unless $old eq '' || $old =~ /:$/;   # keep the default search path

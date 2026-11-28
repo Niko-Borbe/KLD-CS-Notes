@@ -10,7 +10,6 @@ same on every machine without installing anything system-wide.
 | Body text, `\textbf`, `\textit`, `\textsf`       | Geist           | `Geist-Regular.ttf`, `Geist-Italic.ttf`, `Geist-Bold.ttf`, `Geist-BoldItalic.ttf`                 |
 | `\emph`: the "key idea" (the only inline Ortica) | Ortica Linear   | `OrticaLinear-Regular.otf`                                                                        |
 | Headings (`\section`, `\paragraph`, ...)         | Ortica Linear   | `OrticaLinear-Bold.otf`                                                                           |
-| Document title (`\maketitle`)                    | Ortica Angular  | `OrticaAngular-Bold.otf`                                                                          |
 | Code (`\texttt`, `\mathtt`, `verbatim`, listings) | Geist Mono     | `GeistMono-Regular.ttf`, `GeistMono-Italic.ttf`, `GeistMono-Bold.ttf`, `GeistMono-BoldItalic.ttf` |
 | Math (`$...$`, equations)                        | Lete Sans Math  | `LeteSansMath.otf`, `LeteSansMath-Bold.otf`                                                       |
 
@@ -44,6 +43,7 @@ the `OFL-*.txt` files in this directory.
 | Ortica         | Collletttivo, https://www.collletttivo.it/ (OTFs)                                                            | `OFL-Ortica.txt`       |
 | Lete Sans Math | https://github.com/abccsss/LeteSansMath (also on CTAN as `lete-sans-math`), package version 0.63             | `OFL-LeteSansMath.txt` |
 
-Only the static files the class uses are included. LuaLaTeX handles static
-fonts reliably, whereas the variable Geist files are not used.
-Ortica Linear Light was left out because nothing uses it.
+Only static files are used: LuaLaTeX handles them reliably, whereas the variable
+Geist files are not used. `OrticaAngular-Bold.otf` is kept in this directory but
+not loaded by the class: it was the title font, and the notes no longer have a
+title block. Ortica Linear Light was left out because nothing uses it.

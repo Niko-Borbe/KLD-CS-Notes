@@ -8,19 +8,27 @@
 --   pkg install texlab
 --   which lualatex chktex latexindent   # all should resolve
 --
--- Commands:  :KldBuild  build now    :KldClean  remove build files (keeps the PDF)
---            :KldBuildToggle  auto-build on/off
+-- Commands:  :NotesBuild  build now    :NotesClean  remove build files (keeps the PDF)
+--            :NotesBuildToggle  auto-build on/off
 -- Keys (tex files): <leader>cb build           <leader>cc clean
 
--- Build the current .tex file by calling lualatex directly (no latexmk: it keeps
--- a "failed last time" state and then refuses to rebuild an unchanged file).
+-- Build the LaTeX document that the current file belongs to, by calling
+-- lualatex directly (no latexmk: it keeps a "failed last time" state and then
+-- refuses to rebuild an unchanged file).
+--
+-- Which document is built:
+--   * a file with \documentclass is built itself;
+--   * any other file (a section file that main.tex \input-s, or course.tex)
+--     builds its main file: the one named by a `% !TeX root = ../main.tex`
+--     comment near the top, else main.tex in the same or the parent directory.
+--
 -- lualatex is rerun, up to 3 passes in all, while the .aux file keeps changing
 -- or the log asks for a rerun, which is what fills in "page 1 of N" and
 -- cross-references. The build runs in the background, so the editor never
 -- blocks, and a save during a running build restarts it.
-local function kld_setup_build()
-  vim.g.kld_autobuild = vim.g.kld_autobuild ~= false -- on unless set to false
-  local jobs = {} -- file -> running job id
+local function notes_setup_build()
+  vim.g.notes_autobuild = vim.g.notes_autobuild ~= false -- on unless set to false
+  local jobs = {} -- main file -> running job id
   local MAX_PASSES = 3
 
   local function read(path)
@@ -28,12 +36,34 @@ local function kld_setup_build()
     return ok and table.concat(lines, "\n") or ""
   end
 
-  -- only main documents are built, not \input-ed files such as course.tex
-  local function is_document(buf)
-    for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, 80, false)) do
-      if line:match("^%s*\\documentclass") then return true end
+  local function has_documentclass(lines)
+    for k = 1, math.min(#lines, 80) do
+      if lines[k]:match("^%s*\\documentclass") then return true end
     end
     return false
+  end
+
+  -- the main file of the document the buffer belongs to (absolute path) or nil
+  local function find_main(buf)
+    local file = vim.api.nvim_buf_get_name(buf)
+    if file == "" then return nil end
+    local lines = vim.api.nvim_buf_get_lines(buf, 0, 80, false)
+    if has_documentclass(lines) then return file end
+    local dir = vim.fn.fnamemodify(file, ":p:h")
+    for k = 1, math.min(#lines, 20) do
+      local root = lines[k]:match("^%s*%%%s*![Tt][Ee][Xx]%s+root%s*=%s*(.-)%s*$")
+      if root then
+        local path = root:sub(1, 1) == "/" and root or (dir .. "/" .. root)
+        return vim.loop.fs_realpath(path) or path
+      end
+    end
+    for _, cand in ipairs({ dir .. "/main.tex", dir .. "/../main.tex" }) do
+      local real = vim.loop.fs_realpath(cand)
+      if real and real ~= file and has_documentclass(vim.fn.readfile(real, "", 80)) then
+        return real
+      end
+    end
+    return nil
   end
 
   -- errors from <name>.log (lualatex runs with -file-line-error) -> quickfix items
@@ -55,33 +85,34 @@ local function kld_setup_build()
 
   local function build(buf, manual)
     buf = (buf and buf > 0) and buf or vim.api.nvim_get_current_buf()
-    local file = vim.api.nvim_buf_get_name(buf)
-    if file == "" then return end
-    if not is_document(buf) then
+    local main = find_main(buf)
+    if not main then
       if manual then
-        vim.notify("KldBuild: no \\documentclass here, so not a main document", vim.log.levels.WARN)
+        vim.notify("NotesBuild: this file has no \\documentclass and no main.tex was found next to it or "
+          .. "above it (add `% !TeX root = ../main.tex` at the top)", vim.log.levels.WARN)
       end
       return
     end
     if vim.fn.executable("lualatex") == 0 then
-      vim.notify("KldBuild: lualatex not found (install TeX Live in Termux)", vim.log.levels.ERROR)
+      vim.notify("NotesBuild: lualatex not found (install TeX Live in Termux)", vim.log.levels.ERROR)
       return
     end
 
-    local dir = vim.fn.fnamemodify(file, ":p:h")
-    local base = vim.fn.fnamemodify(file, ":t")
-    local name = vim.fn.fnamemodify(file, ":t:r")
+    local dir = vim.fn.fnamemodify(main, ":p:h")
+    local base = vim.fn.fnamemodify(main, ":t")
+    local name = vim.fn.fnamemodify(main, ":t:r")
     local aux, log = dir .. "/" .. name .. ".aux", dir .. "/" .. name .. ".log"
 
-    -- Find kld.cls by walking up from the note, so the build does not depend on
-    -- the ~/texmf symlink. The trailing colon keeps TeX's default search path.
+    -- Find the class file by walking up from the document, so the build does not
+    -- depend on the ~/texmf symlink. The trailing colon keeps TeX's default
+    -- search path.
     local env = {}
-    local cls = vim.fs.find("kld.cls", { upward = true, path = dir, type = "file" })[1]
+    local cls = vim.fs.find("kld-cs-notes.cls", { upward = true, path = dir, type = "file" })[1]
     if cls then
       env.TEXINPUTS = vim.fn.fnamemodify(cls, ":h") .. ":" .. (vim.env.TEXINPUTS or "")
     end
 
-    if jobs[file] then vim.fn.jobstop(jobs[file]) end -- restart on a newer save
+    if jobs[main] then vim.fn.jobstop(jobs[main]) end -- restart on a newer save
     local pass = 0
 
     local function report_failure(code)
@@ -100,11 +131,11 @@ local function kld_setup_build()
       id = vim.fn.jobstart({
         "lualatex", "-interaction=nonstopmode", "-synctex=1", "-file-line-error", base,
       }, {
-        cwd = dir, -- the build lands next to the note
+        cwd = dir, -- \input paths are relative to the main file; the build lands there
         env = env,
         on_exit = function(_, code)
-          if jobs[file] ~= id then return end -- superseded by a newer build
-          jobs[file] = nil
+          if jobs[main] ~= id then return end -- superseded by a newer build
+          jobs[main] = nil
           vim.schedule(function()
             if code ~= 0 then return report_failure(code) end
             local needs_rerun = read(aux) ~= before
@@ -120,21 +151,21 @@ local function kld_setup_build()
         end,
       })
       if id <= 0 then
-        vim.notify("KldBuild: could not start lualatex", vim.log.levels.ERROR)
+        vim.notify("NotesBuild: could not start lualatex", vim.log.levels.ERROR)
         return
       end
-      jobs[file] = id
+      jobs[main] = id
     end
     run()
   end
 
-  -- remove build files next to the note (the PDF is kept)
+  -- remove the build files of the document (the PDF is kept)
   local function clean(buf)
     buf = (buf and buf > 0) and buf or vim.api.nvim_get_current_buf()
-    local file = vim.api.nvim_buf_get_name(buf)
-    if file == "" then return end
-    local dir = vim.fn.fnamemodify(file, ":p:h")
-    local name = vim.fn.fnamemodify(file, ":t:r")
+    local main = find_main(buf)
+    if not main then return end
+    local dir = vim.fn.fnamemodify(main, ":p:h")
+    local name = vim.fn.fnamemodify(main, ":t:r")
     local n = 0
     for _, ext in ipairs({ "aux", "log", "out", "toc", "lof", "lot", "fls", "fdb_latexmk",
       "synctex.gz", "bbl", "blg", "nav", "snm", "vrb" }) do
@@ -144,30 +175,30 @@ local function kld_setup_build()
     vim.notify(("Removed %d build file(s) for %s"):format(n, name))
   end
 
-  local group = vim.api.nvim_create_augroup("KldBuild", { clear = true })
+  local group = vim.api.nvim_create_augroup("NotesBuild", { clear = true })
   vim.api.nvim_create_autocmd("BufWritePost", {
     group = group,
     pattern = "*.tex",
-    desc = "Build the LaTeX file with lualatex after every save",
+    desc = "Build the LaTeX document with lualatex after every save",
     callback = function(args)
-      if vim.g.kld_autobuild then build(args.buf, false) end
+      if vim.g.notes_autobuild then build(args.buf, false) end
     end,
   })
-  vim.api.nvim_create_user_command("KldBuild", function() build(nil, true) end,
-    { desc = "Build the current LaTeX file now" })
-  vim.api.nvim_create_user_command("KldClean", function() clean() end,
-    { desc = "Remove the build files of the current LaTeX file (keeps the PDF)" })
-  vim.api.nvim_create_user_command("KldBuildToggle", function()
-    vim.g.kld_autobuild = not vim.g.kld_autobuild
-    vim.notify("Auto-build on save: " .. (vim.g.kld_autobuild and "on" or "off"))
+  vim.api.nvim_create_user_command("NotesBuild", function() build(nil, true) end,
+    { desc = "Build the current LaTeX document now" })
+  vim.api.nvim_create_user_command("NotesClean", function() clean() end,
+    { desc = "Remove the build files of the current LaTeX document (keeps the PDF)" })
+  vim.api.nvim_create_user_command("NotesBuildToggle", function()
+    vim.g.notes_autobuild = not vim.g.notes_autobuild
+    vim.notify("Auto-build on save: " .. (vim.g.notes_autobuild and "on" or "off"))
   end, { desc = "Toggle building on every save" })
   vim.api.nvim_create_autocmd("FileType", {
     group = group,
     pattern = "tex",
     callback = function(args)
       local o = { buffer = args.buf }
-      vim.keymap.set("n", "<leader>cb", "<cmd>KldBuild<cr>", vim.tbl_extend("force", o, { desc = "LaTeX: Build" }))
-      vim.keymap.set("n", "<leader>cc", "<cmd>KldClean<cr>", vim.tbl_extend("force", o, { desc = "LaTeX: Clean build files" }))
+      vim.keymap.set("n", "<leader>cb", "<cmd>NotesBuild<cr>", vim.tbl_extend("force", o, { desc = "LaTeX: Build" }))
+      vim.keymap.set("n", "<leader>cc", "<cmd>NotesClean<cr>", vim.tbl_extend("force", o, { desc = "LaTeX: Clean build files" }))
     end,
   })
 end
@@ -178,7 +209,7 @@ return {
     init = function()
       -- treat *.tex as LaTeX, not plain TeX
       vim.g.tex_flavor = "latex"
-      kld_setup_build()
+      notes_setup_build()
     end,
     opts = {
       servers = {
@@ -189,14 +220,14 @@ return {
           settings = {
             texlab = {
               build = {
-                executable = "lualatex", -- only used by :LspTexlabBuild; :w uses kld_setup_build()
+                executable = "lualatex", -- only used by :LspTexlabBuild; :w uses notes_setup_build()
                 args = {
                   "-interaction=nonstopmode",
                   "-synctex=1",
                   "-file-line-error",
                   "%f",
                 },
-                onSave = false, -- building on :w is done by kld_setup_build() above
+                onSave = false, -- building on :w is done by notes_setup_build() above
                 forwardSearchAfter = false, -- no PDF viewer on the phone
               },
               chktex = {

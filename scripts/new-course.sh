@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Create a course directory (kebab-case, no spaces) with a README and a
-# course.tex that holds the course code and name shown in the page header.
+# Create a course directory (kebab-case, no spaces) with a README, a course.tex
+# (course code and name shown in the page header) and a main.tex that the
+# course's sections are \input into (add them with scripts/new-section.sh).
 # Usage: scripts/new-course.sh "Course Name" [COURSECODE]
 #   e.g. scripts/new-course.sh "Computer Architecture" BSCS203
 # Without a code, a placeholder (CODE000) is written; edit course.tex later.
@@ -22,22 +23,28 @@ dir="$root/$slug"
 mkdir -p "$dir"
 
 cat > "$dir/course.tex" <<EOF
-% Course settings, loaded automatically by kld.cls for every note in this
-% directory. A note can override any of them in its own preamble.
+% Course settings, loaded automatically by the class for main.tex.
+% main.tex can override any of them in its own preamble.
 \\coursecode{$code}        % page header, top line (Geist Mono italic)
 \\course{$name}            % page header, top line (Geist bold)
 % \\author{Your Name}      % page header, right; also the copyright holder
 % \\copyrightnotice{Copyright \\copyright\\ 2026 Your Name}   % page footer, left
 EOF
 
+author=$(git config user.name 2>/dev/null || true)
+main=$(cat "$root/templates/main.tex")
+main=${main//__AUTHOR__/$author}
+printf '%s\n' "$main" > "$dir/main.tex"
+
 cat > "$dir/README.md" <<EOF
 # $name
 
 ## Notes
 
-Add a note with:
+\`main.tex\` is the document; each section is a file under \`sections/\`.
+Add a section with:
 
-    scripts/new-note.sh $slug "Topic title"
+    scripts/new-section.sh $slug "Section title"
 
 The course code and name in the page header come from \`course.tex\`.
 
@@ -46,4 +53,4 @@ The course code and name in the page header come from \`course.tex\`.
 - (list the books, lectures and papers these notes are based on)
 EOF
 
-echo "created $slug/ (README.md, course.tex)"
+echo "created $slug/ (README.md, course.tex, main.tex); next: scripts/new-section.sh $slug \"Section title\""

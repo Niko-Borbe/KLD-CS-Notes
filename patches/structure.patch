@@ -1,0 +1,1618 @@
+diff --git a/CONTEXT.md b/CONTEXT.md
+index cd9550b..d420ed6 100644
+--- a/CONTEXT.md
++++ b/CONTEXT.md
+@@ -6,8 +6,10 @@ can continue without the earlier chat. For the public-facing description see
+ `README.md`; this file adds the decisions, constraints, internals and open
+ items behind it.
+ 
+-*Last updated: 2026-11-18 (header/footer revision). Keep this file current: update it whenever a
+-decision, a file or the status changes (see "Maintaining this file").*
++*Last updated: 2026-11-28 (class renamed, two-line header, no title, lettered
++sections, main file + imported sections). Keep this file current: update it
++whenever a decision, a file or the status changes (see "Maintaining this
++file").*
+ 
+ ## 1. What this is
+ 
+@@ -17,7 +19,7 @@ decision, a file or the status changes (see "Maintaining this file").*
+ - **Owner:** Niko Borbe (a CS student). Repo: `Niko-Borbe/KLD-CS-Notes`
+   (https://github.com/Niko-Borbe/KLD-CS-Notes).
+ - **Requirements the owner stated:**
+-  - a custom document class (`kld.cls`) for their own format and templating;
++  - a custom document class (`kld-cs-notes.cls`) for their own format and templating;
+   - an efficient workflow, tidy directories and good documentation;
+   - clarity about the references, tools and processes used, so other
+     students can understand and reuse the project.
+@@ -27,26 +29,44 @@ decision, a file or the status changes (see "Maintaining this file").*
+   Edition* (Harris), *Modern Computer Architecture and Organization* (Ledin),
+   *Code* 2nd ed. (Petzold).
+ 
++### Naming and attribution (owner's rule)
++
++This is a **personal student project, not official and not approved by any
++school** (including the one whose abbreviation is in the project name). Using
++"KLD" on its own could suggest an official or university-wide template, which
++could cause the owner problems. So:
++
++- do not name things plain `kld` (class, commands, docs); the class is
++  `kld-cs-notes` (file `kld-cs-notes.cls`, `\documentclass{kld-cs-notes}`);
++- internal macros use the prefix `\csn@` (CS Notes), Neovim commands are
++  `Notes*`, and the Lua variable is `vim.g.notes_autobuild`;
++- "KLD CS Notes" appears only as the name of this project/series (repo name,
++  README title, and the footer line, which is changeable with `\seriesname`);
++- the README opens with an "Unofficial" notice; keep it, and do not describe
++  the class as a KLD or school format.
++
+ ## 2. Environment and constraints (important)
+ 
+ - The owner works **only on an Android phone**: Termux, Neovim (LazyVim
+   distribution), Termux's native TeX Live, `git` and `gh`. There is no desktop,
+   no GUI PDF viewer on the phone, and no Mason (it cannot run on Android).
+ - Engine: **LuaLaTeX** (needed for OpenType fonts via `fontspec`).
+-  Build on save: `lualatex` called directly from Neovim (see below). LSP: Termux's native **texlab** (installed with
+-  `pkg install texlab`, not Mason) with **chktex**. texlab does **not** build:
+-  an autocmd in `config/texlab.lua` runs `lualatex` on every `:w` (the texlab
+-  build was unreliable on the phone; `latexmk` was dropped from the Neovim build
+-  because it remembers a failed run in `.fdb_latexmk` and then reports "Nothing
+-  to do ... gave an error in previous invocation", even for manual builds). Formatter: latexindent.
++  LSP: Termux's native **texlab** (installed with `pkg install texlab`, not
++  Mason) with **chktex**. texlab does **not** build: an autocmd in
++  `config/texlab.lua` runs `lualatex` on every `:w` (the texlab build was
++  unreliable on the phone; `latexmk` was dropped from the Neovim build because
++  it remembers a failed run in `.fdb_latexmk` and then reports "Nothing to do
++  ... gave an error in previous invocation", even for manual builds).
++  Formatter: latexindent.
+ - The owner's Termux has **TeX Live 2026** (seen in build logs). Testing in the
+   cloud sandbox was on TeX Live 2023 (and Neovim 0.9.5 for the Lua), so
+   anything version-dependent should be checked on the phone.
+-- Known on the phone's TeX Live 2026: LuaTeX prints `(cff): invalid real value
+-  to pack. Continuing, but the font looks wrong` for the three Ortica `.otf`
+-  files; the PDF is still produced. Not reproduced in the sandbox; if the Ortica
++- Known on the phone's TeX Live 2026: LuaTeX printed `(cff): invalid real value
++  to pack. Continuing, but the font looks wrong` for the Ortica `.otf` files;
++  the PDF was still produced. Not reproduced in the sandbox; if the Ortica
+   glyphs look wrong in the PDF, the fonts may need re-saving (e.g. with
+-  fontTools) or converting to TTF.
++  fontTools) or converting to TTF. (`OrticaAngular-Bold.otf` is no longer
++  loaded, so it no longer triggers it.)
+ - Assistants working in a cloud sandbox cannot reach the owner's phone or push
+   to the repo (GitHub API calls were blocked; `git clone` works). Changes have
+   been delivered as **text patches** (`git apply`, verified with
+@@ -60,63 +80,76 @@ decision, a file or the status changes (see "Maintaining this file").*
+ 
+ ```
+ KLD-CS-Notes/
+-├── kld.cls                  the notes format (document class)
++├── kld-cs-notes.cls         the document class (this project's notes format)
+ ├── fonts/                   Geist, Geist Mono, Ortica, Lete Sans Math + OFL licenses + README.md
+-├── computer-architecture/   one directory per course
+-│   ├── course.tex           \coursecode and \course (page header); auto-loaded by kld.cls
++├── computer-architecture/   one directory per course = one document
++│   ├── course.tex           \coursecode and \course (page header); auto-loaded by the class
++│   ├── main.tex             \documentclass, \author, \input of the sections
+ │   ├── README.md            course references
+-│   └── NN-topic.tex         notes (01-number-systems, 02-instruction-set-architecture)
+-├── operating-systems/       (course.tex, README.md, 01-processes.tex)
+-├── templates/note.tex       skeleton used by new-note.sh
++│   └── sections/            one file per \section: a-number-systems.tex, b-...
++├── operating-systems/       (course.tex, main.tex, README.md, sections/a-processes.tex)
++├── templates/               main.tex and section.tex skeletons (placeholders __AUTHOR__, __TITLE__)
+ ├── scripts/
+ │   ├── setup-termux.sh      one-time setup: symlinks configs, checks the toolchain
+ │   ├── new-course.sh        scripts/new-course.sh "Course Name" [COURSECODE]
+-│   └── new-note.sh          scripts/new-note.sh <course-dir> "Topic title"
++│   └── new-section.sh       scripts/new-section.sh <course-dir> "Section title"
+ ├── config/                  latexmkrc, texlab.lua, chktexrc, latexindent.yaml
+ ├── CONTEXT.md               this file
+ ├── README.md  .editorconfig  .gitattributes  .gitignore
+ ```
+ 
+-Conventions: notes are `NN-topic.tex` and start with `\documentclass{kld}`;
+-build output (`*.pdf`, `*.aux`, ...) is gitignored, only sources are committed.
+-`.editorconfig`: UTF-8, LF, 2-space indent for `tex/cls/lua/yaml`.
++Conventions: a course is one document (`main.tex`, `\documentclass{kld-cs-notes}`)
++that `\input`s `sections/<letter>-<slug>.tex`; each section file starts with
++`% !TeX root = ../main.tex` and `\section{...}`. Build output (`*.pdf`,
++`*.aux`, ...) is gitignored, only sources are committed. `.editorconfig`:
++UTF-8, LF, 2-space indent for `tex/cls/lua/yaml`.
++
++`new-section.sh` picks the letter after the highest existing file letter, writes
++the file from `templates/section.tex`, and inserts `\input{sections/<name>}`
++above the marker line `%% sections end` in `main.tex`. The PDF's section letters
++follow the `\input` order, not the file letters.
+ 
+ ## 4. Workflow
+ 
+ ```sh
+-scripts/setup-termux.sh                                   # once
+-scripts/new-course.sh "Computer Architecture" BSCS203     # once per course
+-scripts/new-note.sh computer-architecture "Number Systems"
+-nvim computer-architecture/01-number-systems.tex          # :w builds the PDF (lualatex)
++scripts/setup-termux.sh                                    # once
++scripts/new-course.sh "Computer Architecture" BSCS203      # once per course
++scripts/new-section.sh computer-architecture "Number Systems"
++nvim computer-architecture/sections/a-number-systems.tex   # :w builds main.pdf (lualatex)
+ git add -A && git commit -m "computer-architecture: number systems" && git push
+ ```
+ 
+-By hand, from the note's directory: `lualatex <file>.tex` (twice) or
+-`latexmk <file>.tex`. In Neovim: `<leader>cb` builds, `<leader>cc` cleans.
++By hand, from the course directory: `lualatex main.tex` (twice) or
++`latexmk main.tex`. In Neovim: `<leader>cb` builds, `<leader>cc` cleans.
+ 
+ How the pieces find each other (this is where bugs were):
+ 
+-- `setup-termux.sh` symlinks `kld.cls` into `~/texmf/tex/latex/kld/` (TEXMFHOME)
+-  so plain `lualatex` finds the class, and symlinks the `config/` files to
+-  `~/.config/latexmk/latexmkrc`, `~/.chktexrc`,
++- `setup-termux.sh` symlinks `kld-cs-notes.cls` into
++  `~/texmf/tex/latex/kld-cs-notes/` (TEXMFHOME) so plain `lualatex` finds the
++  class (and removes the link of the old name `kld.cls`), and symlinks the
++  `config/` files to `~/.config/latexmk/latexmkrc`, `~/.chktexrc`,
+   `~/.config/nvim/lua/plugins/texlab.lua`, and registers
+   `config/latexindent.yaml` in `~/.indentconfig.yaml`.
+ - `config/latexmkrc` sets `$pdf_mode = 4` (lualatex) and walks up from the
+-  current directory / the file given until it finds `kld.cls`, adding that
+-  directory to `TEXINPUTS`.
+-- Building on `:w`: `config/texlab.lua` defines a `BufWritePost *.tex` autocmd
+-  that runs `lualatex -interaction=nonstopmode -synctex=1 -file-line-error
+-  <file>` in the note's directory as a background job (a newer save restarts
+-  it). It reruns lualatex (max 3 passes) while the `.aux` changes or the log asks
+-  for a rerun (this fills in "page of N"). It sets `TEXINPUTS` to the directory
+-  holding `kld.cls` (found by walking up from the note), so it needs neither the
+-  `~/texmf` symlink nor `latexmkrc`. It builds only files containing
+-  `\documentclass` (so not `course.tex`), reports success or failure as a
+-  message, and puts errors from the `.log` into the quickfix list. Commands:
+-  `:KldBuild`, `:KldClean` (removes build files, keeps the PDF),
+-  `:KldBuildToggle` (`vim.g.kld_autobuild`); keys `<leader>cb`, `<leader>cc`.
+-  `latexmk` and `config/latexmkrc` remain for command-line use.
+-- `kld.cls` locates `fonts/` from its own location: it uses `kpse.find_file`
++  current directory / the file given until it finds `kld-cs-notes.cls`, adding
++  that directory to `TEXINPUTS`.
++- Building on `:w`: `config/texlab.lua` defines a `BufWritePost *.tex` autocmd.
++  It finds the main file of the document the saved file belongs to: the file
++  itself if it has `\documentclass`; else the file named by a
++  `% !TeX root = ...` comment in its first 20 lines; else `main.tex` in the same
++  or the parent directory (so saving a section file or `course.tex` builds
++  `main.tex`). It runs `lualatex -interaction=nonstopmode -synctex=1
++  -file-line-error main.tex` in the main file's directory as a background job (a
++  newer save restarts it), reruns (max 3 passes) while the `.aux` changes or the
++  log asks for a rerun (this fills in "page of N"), sets `TEXINPUTS` to the
++  directory holding the class file (found by walking up), so it needs neither
++  the `~/texmf` symlink nor `latexmkrc`, reports success or failure as a
++  message, and puts errors from the `.log` into the quickfix list (they point at
++  the section file and line). Commands: `:NotesBuild`, `:NotesClean` (removes
++  build files, keeps the PDF), `:NotesBuildToggle` (`vim.g.notes_autobuild`);
++  keys `<leader>cb`, `<leader>cc`. `latexmk` and `config/latexmkrc` remain for
++  command-line use.
++- The class locates `fonts/` from its own location: it uses `kpse.find_file`
+   and follows the symlink (`lfs.symlinkattributes`) back into the repo, in a
+   `\directlua` block. Avoid `~` and `#` inside `\directlua`.
+ 
+@@ -128,15 +161,29 @@ How the pieces find each other (this is where bugs were):
+ | --- | --- |
+ | Body text, `\textbf`, `\textit`, `\textsf` | Geist (Regular/Italic/Bold/BoldItalic, static TTFs) |
+ | `\emph` = the "key idea" (the only inline Ortica) | Ortica Linear Regular, upright |
+-| Headings (`\section`...), title uses Ortica Angular Bold | Ortica Linear Bold / Ortica Angular Bold |
++| Headings (`\section`...) | Ortica Linear Bold |
+ | Code (`\texttt`, `verbatim`, listings, `\mathtt`) | Geist Mono (static TTFs) |
+ | Math | Lete Sans Math (recommended to pair with Geist and Ortica; chosen by owner) |
+ 
+ Rules the owner set: Geist handles bold and italic (important words, italics),
+ because Ortica has no italic and looked wrong in the specimen; Ortica is used
+-only for `\emph`, headings and the title. Variable Geist fonts are not used
+-(LuaLaTeX handles static files reliably). If any font file is missing, the class
+-warns and falls back to Latin Modern.
++only for `\emph` and headings. Variable Geist fonts are not used (LuaLaTeX
++handles static files reliably). If any font file is missing, the class warns and
++falls back to Latin Modern. Ortica Angular Bold (the former title font) is kept
++in `fonts/` but not loaded.
++
++### Structure of the notes
++
++- **No title block.** A document starts directly with its first `\section`;
++  `\maketitle` only warns. (`\title` is not used.)
++- `\section` = a main part of the course: **lettered** (A, B, C...), very large
++  (`\Huge`, Ortica Bold, ragged right); it is the section shown in the header.
++- `\subsection` = a specific topic: **Arabic** under the letter (A.1, A.2, B.1),
++  `\Large`; `\subsubsection` A.1.1 (`\large`).
++- Because letters/numbers are automatic, separate files per section would
++  misnumber if built alone. So all sections of a course are one document:
++  `main.tex` `\input`s the section files (the owner prefers this to one big
++  file). Unified single files also work.
+ 
+ ### Page layout (printed notes are filed in a folder with a fastener at the top)
+ 
+@@ -146,24 +193,25 @@ warns and falls back to Latin Modern.
+   column (`\marginpar`) 3.5 cm wide, 0.5 cm from the text. Text block is
+   16 cm wide. Notes go on the right (`\reversemarginpar` for the left).
+   0.5 cm is inside many printers' unprintable zone.
+-- `fancyhdr` header at 10 pt, left: class section code (Geist Mono italic;
+-  `\coursecode`, alias `\classsection`) + course name (Geist bold, `\large`: one size above the class section); second line
+-  `Section N: full title` (Ortica). Right: author, then date. A rule under the
+-  header. A long section title **wraps onto more lines (it is not shrunk)**; the
+-  header has `headheight` 52pt, room for four lines (a three-line title), and the
+-  date stays level with the last left line.
++- `fancyhdr` header, **two lines**, 10 pt. Left: class section code (Geist Mono
++  italic; `\coursecode`, alias `\classsection`) + course name (Geist bold,
++  `\large`: one size above the code); second line `Section A: full title`
++  (Ortica). Right: author, then date. A rule under the header. `headheight` is
++  32pt (two lines). The header boxes are `\smash[t]`ed, so a section title too
++  long for one line wraps **upwards into the top margin** (no shrinking, no
++  pushing the text down, no fancyhdr `\headheight` warning).
+ - Footer (8 pt), left: copyright notice (Geist Mono), and under it *A work from
+-  the KLD CS Notes series* in `\emph` (Ortica); right: `page of pages` on the
+-  copyright line. The boxes are bottom-aligned so the second line stays inside
+-  the 0.5 cm bottom margin (`footskip` 19pt).
++  the KLD CS Notes series* in `\emph` (Ortica; the series name is `\seriesname`);
++  right: `page of pages` on the copyright line. The boxes are bottom-aligned so
++  the second line stays inside the 0.5 cm bottom margin (`footskip` 19pt).
+ - Interpretations made where the request was ambiguous: "BSCS203" is the course
+   code, which the owner calls the "class" section (`\coursecode`, alias
+   `\classsection`), "Course" the course name (`\course`), "current date" is
+-  `\date` (defaults to `\today`), the section line follows `\section` only (and
+-  shows the note's `\title` on page 1), the copyright defaults to
+-  "Copyright © <year> <author>" (`\copyrightnotice{...}` overrides).
++  `\date` (defaults to `\today`), the header's section line follows `\section`
++  only, the copyright defaults to "Copyright © <year> <author>"
++  (`\copyrightnotice{...}` overrides).
+ 
+-## 6. How `kld.cls` works (for maintainers)
++## 6. How `kld-cs-notes.cls` works (for maintainers)
+ 
+ - Loads `article` (10pt, a4paper), requires LuaLaTeX (`iftex`), `geometry`,
+   `amsmath` (before `unicode-math`), `fontspec`, `unicode-math`, `fancyhdr`,
+@@ -171,55 +219,59 @@ warns and falls back to Latin Modern.
+ - Fonts are loaded with `fontspec` using full file names and `Path=`; Ortica
+   and Geist Mono use `Scale=MatchLowercase`; math is Lete Sans Math with
+   `\setmathtt` to Geist Mono.
+-- Title, headings (`\section`..`\subparagraph`) and `\emph` are redefined for the
+-  font roles above.
+-- Metadata: `\coursecode`, `\course`, `\copyrightnotice`, plus private copies of
+-  `\title`, `\author`, `\date` (`\kld@title` etc.), because `\maketitle`
+-  empties the originals and the header is typeset later.
+-- `course.tex` in the note's directory is loaded with `\InputIfFileExists`, so
+-  every note in a course shares it and can override it in its own preamble.
++- Headings (`\section`..`\subparagraph`) and `\emph` are redefined for the
++  font roles above; `\thesection` is `\Alph{section}`.
++- Metadata: `\coursecode`, `\course`, `\copyrightnotice`, `\seriesname`, plus
++  private copies of `\author` and `\date` (`\csn@author`, `\csn@date`) for the
++  header and footer.
++- `course.tex` next to `main.tex` is loaded with `\InputIfFileExists`; `main.tex`
++  can override it in its preamble.
+ - Total pages: written to the `.aux` file at the end of the run, read on the
+   next run, so the first pass shows "of ?" (the Neovim build reruns
+   automatically).
+-- Header and footer cells are `\parbox[b]` boxes (0.62 / 0.36 of `\headwidth` in the header, 0.7 / 0.28 in the footer), so text wraps inside them.
++- Header and footer cells are `\parbox[b]` boxes (0.66 / 0.32 of `\headwidth` in
++  the header, 0.7 / 0.28 in the footer), so text wraps inside them.
+ 
+ Gotchas already hit and fixed (do not reintroduce):
+ 
+ - `psdextra` is needed on `hyperref` or math in a heading is a fatal error with
+   `unicode-math` (TL2023). A harmless "math shift" warning remains.
+-- `\maketitle` forces the `plain` page style and empties the metadata, so
+-  `plain` is redefined with the same header, and private copies are kept.
+ - fancyhdr overrides `\subsectionmark`; the class neutralises it so the header
+-  follows sections only.
++  follows sections only. `plain` is redefined with the same header/footer.
+ - A box directly after `\\` inside a fancyhdr field opens an extra line (needs
+-  `\leavevmode`); the current header uses `\parbox`es and avoids this.
++  `\leavevmode`); the header uses `\parbox`es and avoids this. An empty first
++  line before `\\` errors, hence the `\strut`s.
+ - Nested `\textit` inside `\emph` warned about a missing Ortica italic; Ortica's
+   italic faces are mapped to its upright ones.
+-- `\headheight` (52pt) and `\footskip` (19pt) must cover the wrapped header and the two-line footer; fancyhdr warns if they are too small.
++- `\footskip` (19pt) must cover the two-line footer; fancyhdr warns if too small.
++- Huge headings must be `\raggedright`, or a long title overruns the text block.
+ 
+ ## 7. Status
+ 
+ Done:
+ 
+-- Repo scaffold, per-course directories, scripts (`setup-termux.sh`,
+-  `new-course.sh`, `new-note.sh`), configs, fonts and licenses, README.
+-- texlab (language server + chktex) and a direct lualatex build-on-save autocmd (with reruns) for Termux/LazyVim.
+-- Fonts and math font integrated; page layout, header and footer implemented and
+-  tested (multi-page, margin notes, long titles, plain `lualatex`, latexmk,
+-  missing-font fallback, note without `course.tex` or `\author`).
++- Repo scaffold, per-course directories (main file + `sections/`), scripts
++  (`setup-termux.sh`, `new-course.sh`, `new-section.sh`), configs, fonts and
++  licenses, README.
++- texlab (language server + chktex) and a direct lualatex build-on-save autocmd
++  (with reruns, main-file detection) for Termux/LazyVim.
++- Fonts and math font integrated; page layout, two-line header, footer, lettered
++  sections and A.1 topics implemented and tested (multi-page, margin notes, long
++  titles, plain `lualatex`, section-file saves in Neovim, setup migration).
+ 
+ Open / next:
+ 
+ - **Real course codes:** `computer-architecture/course.tex` and
+   `operating-systems/course.tex` use the placeholder `CODE000`. (`BSCS203` was
+   the owner's example; which course it belongs to is unknown.)
+-- **Author:** sample notes use `\author{}`, so author and copyright holder are
+-  blank until set (per note or in `course.tex`).
+-- Callout and code environments for the format (`kld.cls` has a TODO).
++- **Author:** `main.tex` files use `\author{}`, so author and copyright holder
++  are blank until set (in `main.tex` or `course.tex`).
++- Callout and code environments for the format (the class has a TODO).
+ - Optional GitHub Actions workflow to build PDFs and publish them as release
+   assets.
+ - Choose a license for the notes (the fonts are OFL).
+ - Decide when to turn `showframe` off by default.
++- The Ortica `(cff)` font warning on TeX Live 2026 (see section 2) is unverified.
+ 
+ ## 8. Working with the owner (preferences)
+ 
+@@ -228,6 +280,8 @@ Open / next:
+ - Everything must work on Termux (no GUI, no Mason, native packages).
+ - Deliver small, verified changes (patches that `git apply` cleanly) and state
+   the interpretation choices made.
++- Keep the project unofficial in wording: no bare "KLD" for the class or
++  commands (see "Naming and attribution").
+ 
+ ## 9. Maintaining this file
+ 
+diff --git a/README.md b/README.md
+index fdbdd48..46b7f04 100644
+--- a/README.md
++++ b/README.md
+@@ -5,24 +5,34 @@ versioned with Git and GitHub. Everything is written and built on an Android
+ phone (Termux + Neovim), so the setup is deliberately small and scriptable.
+ It is documented so other students can reuse it.
+ 
++> **Unofficial.** This is a personal student project. It is not made, approved
++> or endorsed by any school or institution, including the one whose
++> abbreviation appears in the project name, and the document class is not an
++> official or required template of any school. "KLD CS Notes" is only the name
++> of this note series. If you reuse the class, rename it and the footer line
++> (`\seriesname{...}`) to your own.
++
+ ## Repository layout
+ 
+ ```
+ KLD-CS-Notes/
+-├── kld.cls                  custom document class (the notes format)
+-├── fonts/                   Ortica, Geist, Geist Mono (see fonts/README.md)
++├── kld-cs-notes.cls         the document class (this project's notes format)
++├── fonts/                   Geist, Geist Mono, Ortica, Lete Sans Math (see fonts/README.md)
+ ├── computer-architecture/   one directory per course
+ │   ├── course.tex           course code and name (page header)
++│   ├── main.tex             the document: \input's the sections below
+ │   ├── README.md            course references
+-│   └── 01-number-systems.tex
++│   └── sections/
++│       ├── a-number-systems.tex
++│       └── b-instruction-set-architecture.tex
+ ├── operating-systems/
+-│   ├── course.tex
+-│   └── 01-processes.tex
+-├── templates/note.tex       skeleton for new notes
++│   ├── course.tex  main.tex
++│   └── sections/a-processes.tex
++├── templates/               main.tex and section.tex skeletons
+ ├── scripts/
+ │   ├── setup-termux.sh      one-time setup: links config, checks tools
+-│   ├── new-course.sh        create a course directory
+-│   └── new-note.sh          create the next numbered note in a course
++│   ├── new-course.sh        create a course directory (course.tex, main.tex)
++│   └── new-section.sh       add the next lettered section to a course
+ ├── config/                  shared tool configs (latexmk, texlab, chktex, latexindent)
+ ├── CONTEXT.md               project briefing (decisions, internals, status) for handing over
+ ├── .editorconfig  .gitattributes  .gitignore
+@@ -34,9 +44,12 @@ Conventions:
+ - One directory per course, in lowercase kebab-case with no spaces
+   (`computer-architecture`, not `Computer Architecture`); spaces in paths cause
+   trouble for TeX and shell tools.
+-- Notes are numbered `NN-topic.tex` and start with `\documentclass{kld}`.
++- A course is one document: `main.tex` starts with
++  `\documentclass{kld-cs-notes}` and `\input`s one file per section from
++  `sections/`. Because it is a single document, the section letters and topic
++  numbers run on across the files (see "Structure of the notes" below).
+ - Each course directory has a `course.tex` with the course code and name; the
+-  class loads it for every note in that directory.
++  class loads it automatically.
+ - Build output (`*.pdf`, `*.aux`, ...) is gitignored. Only sources are committed.
+ 
+ ## Tooling
+@@ -65,8 +78,9 @@ Conventions:
+    scripts/setup-termux.sh
+    ```
+ 
+-   It symlinks `kld.cls` into `~/texmf/tex/latex/kld/` (so any LaTeX run can
+-   find the class) and the files in `config/` to where each tool looks for them
++   It symlinks `kld-cs-notes.cls` into `~/texmf/tex/latex/kld-cs-notes/` (so
++   any LaTeX run can find the class; an older `kld.cls` link is removed) and the
++   files in `config/` to where each tool looks for them
+    (`~/.config/latexmk/latexmkrc`, `~/.chktexrc`,
+    `~/.config/nvim/lua/plugins/texlab.lua`, and an entry in
+    `~/.indentconfig.yaml`). It then lists any missing tools. The script is a
+@@ -78,33 +92,59 @@ Conventions:
+ 
+ ```sh
+ scripts/new-course.sh "Computer Architecture" BSCS203          # once per course
+-scripts/new-note.sh computer-architecture "Number Systems"     # one per topic
+-nvim computer-architecture/01-number-systems.tex               # :w builds the PDF
++scripts/new-section.sh computer-architecture "Number Systems"  # one per section
++nvim computer-architecture/sections/a-number-systems.tex       # :w builds the PDF
+ git add -A && git commit -m "computer-architecture: number systems" && git push
+ ```
+ 
+-Build by hand with `lualatex <file>.tex` (run it twice for the "page of N"
+-count) or `latexmk <file>.tex`, from the note's directory. If `latexmk` ever says
+-"Nothing to do ... gave an error in previous invocation", it is remembering an
+-earlier failed run: `latexmk -C <file>.tex` clears that state.
++`new-section.sh` creates `sections/a-number-systems.tex` (the next letter for
++each new section) and adds `\input{sections/a-number-systems}` to the course's
++`main.tex`. The order of the `\input` lines is the order in the PDF, so reorder
++or insert lines there freely; the letters in the PDF follow that order, not the
++file names.
+ 
+-In Neovim, every `:w` of a note runs `lualatex` directly in the background (an
+-autocmd in `config/texlab.lua`; texlab itself does not build, and latexmk is not
+-involved). It reruns lualatex, up to three passes, until the `.aux` file stops
++Build by hand from the course directory with `lualatex main.tex` (run it twice
++for the "page of N" count) or `latexmk main.tex`. If `latexmk` ever says
++"Nothing to do ... gave an error in previous invocation", it is remembering an
++earlier failed run: `latexmk -C main.tex` clears that state.
++
++In Neovim, every `:w` of a `.tex` file runs `lualatex` directly in the
++background (an autocmd in `config/texlab.lua`; texlab itself does not build,
++and latexmk is not involved). Saving a section file (or `course.tex`) builds the
++course's `main.tex`; the main file is found as the `main.tex` in the same or the
++parent directory, or the file named in a `% !TeX root = ../main.tex` comment at
++the top of the file (the section template has one, and texlab understands it
++too). It reruns lualatex, up to three passes, until the `.aux` file stops
+ changing, which fills in "page of N". The result shows as a message
+-(`Built 01-number-systems.pdf (2 passes)`); on failure the errors go to the
+-quickfix list (`:copen`). It finds `kld.cls` by walking up from the note, so it
+-does not depend on the setup script's links. Files without `\documentclass`,
+-such as `course.tex`, are not built. Commands: `:KldBuild` builds now,
+-`:KldClean` removes the build files (keeps the PDF), `:KldBuildToggle` turns
+-auto-build on or off; keys `<leader>cb` builds and `<leader>cc` cleans.
++(`Built main.pdf (2 passes)`); on failure the errors go to the quickfix list
++(`:copen`), pointing at the section file and line. It finds the class file by
++walking up from the course directory, so it does not depend on the setup
++script's links. Commands: `:NotesBuild` builds now, `:NotesClean` removes the
++build files (keeps the PDF), `:NotesBuildToggle` turns auto-build on or off;
++keys `<leader>cb` builds and `<leader>cc` cleans.
++
++## Structure of the notes
++
++There is no title block. A document starts directly with its first section, and
++the headings are:
++
++| Command | What it is | Numbering | Look |
++| --- | --- | --- | --- |
++| `\section` | a main part of the course | letters: A, B, C ... | very large, Ortica bold |
++| `\subsection` | a specific topic | A.1, A.2, B.1 ... | Ortica bold |
++| `\subsubsection` | a part of a topic | A.1.1 ... | Ortica bold |
++
++The current section appears in the page header as `Section A: Title`. Since the
++numbering is automatic, keep all the sections of a course in one document
++(`main.tex` with `\input`) so the letters stay in step. Do not build each
++section file on its own: a section file has no `\documentclass`.
+ 
+-## The `kld` class
++## The `kld-cs-notes` class
+ 
+-`kld.cls` is the custom format for these notes. It is a starter: callouts and
++`kld-cs-notes.cls` is the format of these notes. It is a starter: callouts and
+ code environments are still to be defined. It finds the `fonts/` directory from
+-its own location, so the same `\documentclass{kld}` works from every course
+-directory.
++its own location, so the same `\documentclass{kld-cs-notes}` works from every
++course directory.
+ 
+ **Page.** A4 at 10 pt, set up for printing and filing in a folder with the
+ fastener at the top: 2 cm top margin, 0.5 cm margins at the sides and bottom.
+@@ -113,36 +153,37 @@ whole body (header, text, footer and margin notes). That leaves a 16 cm text
+ block and, 0.5 cm to its right, a 3.5 cm column for short margin notes
+ (`\marginpar{...}`; add `\reversemarginpar` to put them on the left). The
+ geometry frames are drawn (`showframe`) while the layout is being worked out;
+-use `\documentclass[noframe]{kld}` to hide them. Note that 0.5 cm is inside the
+-unprintable area of many printers.
++use `\documentclass[noframe]{kld-cs-notes}` to hide them. Note that 0.5 cm is
++inside the unprintable area of many printers.
+ 
+ **Header and footer** (`fancyhdr`):
+ 
+ | | Left | Right |
+ | --- | --- | --- |
+ | Header, line 1 | class section (Geist Mono italic), course name (Geist bold, one size larger) | author |
+-| Header, line 2 | `Section N: section title` (Ortica); the note's title on the first page | date |
++| Header, line 2 | `Section A: section title` (Ortica) | date |
+ | Footer, line 1 | copyright notice (Geist Mono) | `page of pages` |
+ | Footer, line 2 | *A work from the KLD CS Notes series* (`\emph`, Ortica) | |
+ 
+-A rule runs under the header. The header is set at 10 pt and has room for four
+-lines: a long section title wraps onto further lines instead of shrinking, and
+-the date stays level with the last one. The values come from:
++A rule runs under the header. The header is two lines at 10 pt. A section title
++too long for one line wraps upwards into the top margin, so it never pushes the
++text down. The values come from:
+ 
+ - `course.tex` in the course directory: `\coursecode{BSCS203}` (the class
+   section; `\classsection` is the same command) and
+-  `\course{Computer Architecture}` (optionally `\author{...}` or
+-  `\copyrightnotice{...}` for the whole course);
+-- the note itself: `\title`, `\author` and `\date` (which defaults to today);
++  `\course{Computer Architecture}` (optionally `\author{...}`,
++  `\copyrightnotice{...}` or `\seriesname{...}` for the whole course);
++- `main.tex`: `\author` and `\date` (which defaults to today);
+ - the copyright notice defaults to `Copyright © <year> <author>`; override it
+-  with `\copyrightnotice{...}`.
++  with `\copyrightnotice{...}`; the footer's second line is "A work from the
++  `<series>` series", and `\seriesname{...}` changes the series name.
+ 
+ The "of N" page count is written on the first run and read on the next, so the
+ first pass shows `of ?` (the Neovim build and `latexmk` rerun by themselves).
+ 
+ **Fonts and math.** Geist is the body font, including `\textbf` and `\textit`.
+-Ortica sets the title, the headings and `\emph` (the "key idea"). Geist Mono sets
+-code (`\texttt`, `verbatim`, listings). Math is set in Lete Sans Math through
++Ortica sets the headings and `\emph` (the "key idea"). Geist Mono sets code
++(`\texttt`, `verbatim`, listings). Math is set in Lete Sans Math through
+ `unicode-math`, and the class loads `amsmath`, so `align`, `pmatrix` and friends
+ work out of the box. Math symbols in headings work too (the class loads
+ `hyperref` with `psdextra`).
+@@ -159,6 +200,6 @@ work out of the box. Math symbols in headings work too (the class loads
+ 
+ ## Roadmap
+ 
+-- Finish the `kld` format (callouts, code listings)
++- Finish the class (callouts, code listings)
+ - Build PDFs on GitHub Actions and publish them as release assets
+ - Add a license (notes and fonts)
+diff --git a/computer-architecture/01-number-systems.tex b/computer-architecture/01-number-systems.tex
+deleted file mode 100644
+index d7a64b4..0000000
+--- a/computer-architecture/01-number-systems.tex
++++ /dev/null
+@@ -1,16 +0,0 @@
+-\documentclass{kld}
+-
+-\title{Number Systems}
+-\author{}
+-\date{\today}
+-
+-\begin{document}
+-\maketitle
+-
+-\section{Overview}
+-
+-\section{Key Ideas}
+-
+-\section{Summary}
+-
+-\end{document}
+diff --git a/computer-architecture/02-instruction-set-architecture.tex b/computer-architecture/02-instruction-set-architecture.tex
+deleted file mode 100644
+index f608fb9..0000000
+--- a/computer-architecture/02-instruction-set-architecture.tex
++++ /dev/null
+@@ -1,16 +0,0 @@
+-\documentclass{kld}
+-
+-\title{Instruction Set Architecture}
+-\author{}
+-\date{\today}
+-
+-\begin{document}
+-\maketitle
+-
+-\section{Overview}
+-
+-\section{Key Ideas}
+-
+-\section{Summary}
+-
+-\end{document}
+diff --git a/computer-architecture/course.tex b/computer-architecture/course.tex
+index 5eb7fbc..fcfa884 100644
+--- a/computer-architecture/course.tex
++++ b/computer-architecture/course.tex
+@@ -1,5 +1,5 @@
+-% Course settings, loaded automatically by kld.cls for every note in this
+-% directory. A note can override any of them in its own preamble.
++% Course settings, loaded automatically by the class for main.tex.
++% main.tex can override any of them in its own preamble.
+ \coursecode{CODE000}        % TODO: the real course code, e.g. BSCS203
+ \course{Computer Architecture}            % page header, top line (Geist bold)
+ % \author{Your Name}      % page header, right; also the copyright holder
+diff --git a/computer-architecture/main.tex b/computer-architecture/main.tex
+new file mode 100644
+index 0000000..07fcd97
+--- /dev/null
++++ b/computer-architecture/main.tex
+@@ -0,0 +1,14 @@
++\documentclass{kld-cs-notes}
++
++\author{}
++% \date{\today}   % the default; set it to pin a date
++
++\begin{document}
++
++% The sections, in order. Each one lives in its own file under sections/ and
++% starts with \section{...}. Add one with:  scripts/new-section.sh <course> "Title"
++\input{sections/a-number-systems}
++\input{sections/b-instruction-set-architecture}
++%% sections end (new-section.sh inserts new \input lines above this line)
++
++\end{document}
+diff --git a/computer-architecture/sections/a-number-systems.tex b/computer-architecture/sections/a-number-systems.tex
+new file mode 100644
+index 0000000..c791ce4
+--- /dev/null
++++ b/computer-architecture/sections/a-number-systems.tex
+@@ -0,0 +1,8 @@
++% !TeX root = ../main.tex
++\section{Number Systems}
++
++\subsection{Overview}
++
++\subsection{Key ideas}
++
++\subsection{Summary}
+diff --git a/computer-architecture/sections/b-instruction-set-architecture.tex b/computer-architecture/sections/b-instruction-set-architecture.tex
+new file mode 100644
+index 0000000..aa61fde
+--- /dev/null
++++ b/computer-architecture/sections/b-instruction-set-architecture.tex
+@@ -0,0 +1,8 @@
++% !TeX root = ../main.tex
++\section{Instruction Set Architecture}
++
++\subsection{Overview}
++
++\subsection{Key ideas}
++
++\subsection{Summary}
+diff --git a/config/latexmkrc b/config/latexmkrc
+index b5ff503..0848684 100644
+--- a/config/latexmkrc
++++ b/config/latexmkrc
+@@ -6,16 +6,16 @@ $pdf_mode  = 4;                                   # 4 = lualatex
+ $lualatex  = 'lualatex -interaction=nonstopmode -file-line-error %O %S';
+ $clean_ext = 'synctex.gz run.xml bbl';
+ 
+-# Make \documentclass{kld} resolvable from any course subdirectory: walk up
++# Make \documentclass{kld-cs-notes} resolvable from any course subdirectory: walk up
+ # from the current directory (and from each file given on the command line)
+-# until a directory containing kld.cls is found, then add it to TEXINPUTS.
++# until a directory containing kld-cs-notes.cls is found, then add it to TEXINPUTS.
+ use Cwd qw(getcwd abs_path);
+ use File::Basename qw(dirname);
+ 
+-sub kld_find_root {
++sub find_class_root {
+   my $d = shift;
+   while (defined $d && $d ne '' && $d ne '/') {
+-    return $d if -f "$d/kld.cls";
++    return $d if -f "$d/kld-cs-notes.cls";
+     $d =~ s{/[^/]*$}{};
+   }
+   return '';
+@@ -29,7 +29,7 @@ sub kld_find_root {
+     push @starts, dirname($p) if defined $p && -e $p;
+   }
+   foreach my $start (@starts) {
+-    my $root = kld_find_root($start);
++    my $root = find_class_root($start);
+     next unless $root;
+     my $old = defined $ENV{TEXINPUTS} ? $ENV{TEXINPUTS} : '';
+     $old .= ':' unless $old eq '' || $old =~ /:$/;   # keep the default search path
+diff --git a/config/texlab.lua b/config/texlab.lua
+index ea6e400..2e10d60 100644
+--- a/config/texlab.lua
++++ b/config/texlab.lua
+@@ -8,19 +8,27 @@
+ --   pkg install texlab
+ --   which lualatex chktex latexindent   # all should resolve
+ --
+--- Commands:  :KldBuild  build now    :KldClean  remove build files (keeps the PDF)
+---            :KldBuildToggle  auto-build on/off
++-- Commands:  :NotesBuild  build now    :NotesClean  remove build files (keeps the PDF)
++--            :NotesBuildToggle  auto-build on/off
+ -- Keys (tex files): <leader>cb build           <leader>cc clean
+ 
+--- Build the current .tex file by calling lualatex directly (no latexmk: it keeps
+--- a "failed last time" state and then refuses to rebuild an unchanged file).
++-- Build the LaTeX document that the current file belongs to, by calling
++-- lualatex directly (no latexmk: it keeps a "failed last time" state and then
++-- refuses to rebuild an unchanged file).
++--
++-- Which document is built:
++--   * a file with \documentclass is built itself;
++--   * any other file (a section file that main.tex \input-s, or course.tex)
++--     builds its main file: the one named by a `% !TeX root = ../main.tex`
++--     comment near the top, else main.tex in the same or the parent directory.
++--
+ -- lualatex is rerun, up to 3 passes in all, while the .aux file keeps changing
+ -- or the log asks for a rerun, which is what fills in "page 1 of N" and
+ -- cross-references. The build runs in the background, so the editor never
+ -- blocks, and a save during a running build restarts it.
+-local function kld_setup_build()
+-  vim.g.kld_autobuild = vim.g.kld_autobuild ~= false -- on unless set to false
+-  local jobs = {} -- file -> running job id
++local function notes_setup_build()
++  vim.g.notes_autobuild = vim.g.notes_autobuild ~= false -- on unless set to false
++  local jobs = {} -- main file -> running job id
+   local MAX_PASSES = 3
+ 
+   local function read(path)
+@@ -28,14 +36,36 @@ local function kld_setup_build()
+     return ok and table.concat(lines, "\n") or ""
+   end
+ 
+-  -- only main documents are built, not \input-ed files such as course.tex
+-  local function is_document(buf)
+-    for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, 80, false)) do
+-      if line:match("^%s*\\documentclass") then return true end
++  local function has_documentclass(lines)
++    for k = 1, math.min(#lines, 80) do
++      if lines[k]:match("^%s*\\documentclass") then return true end
+     end
+     return false
+   end
+ 
++  -- the main file of the document the buffer belongs to (absolute path) or nil
++  local function find_main(buf)
++    local file = vim.api.nvim_buf_get_name(buf)
++    if file == "" then return nil end
++    local lines = vim.api.nvim_buf_get_lines(buf, 0, 80, false)
++    if has_documentclass(lines) then return file end
++    local dir = vim.fn.fnamemodify(file, ":p:h")
++    for k = 1, math.min(#lines, 20) do
++      local root = lines[k]:match("^%s*%%%s*![Tt][Ee][Xx]%s+root%s*=%s*(.-)%s*$")
++      if root then
++        local path = root:sub(1, 1) == "/" and root or (dir .. "/" .. root)
++        return vim.loop.fs_realpath(path) or path
++      end
++    end
++    for _, cand in ipairs({ dir .. "/main.tex", dir .. "/../main.tex" }) do
++      local real = vim.loop.fs_realpath(cand)
++      if real and real ~= file and has_documentclass(vim.fn.readfile(real, "", 80)) then
++        return real
++      end
++    end
++    return nil
++  end
++
+   -- errors from <name>.log (lualatex runs with -file-line-error) -> quickfix items
+   local function log_errors(dir, name)
+     local items = {}
+@@ -55,33 +85,34 @@ local function kld_setup_build()
+ 
+   local function build(buf, manual)
+     buf = (buf and buf > 0) and buf or vim.api.nvim_get_current_buf()
+-    local file = vim.api.nvim_buf_get_name(buf)
+-    if file == "" then return end
+-    if not is_document(buf) then
++    local main = find_main(buf)
++    if not main then
+       if manual then
+-        vim.notify("KldBuild: no \\documentclass here, so not a main document", vim.log.levels.WARN)
++        vim.notify("NotesBuild: this file has no \\documentclass and no main.tex was found next to it or "
++          .. "above it (add `% !TeX root = ../main.tex` at the top)", vim.log.levels.WARN)
+       end
+       return
+     end
+     if vim.fn.executable("lualatex") == 0 then
+-      vim.notify("KldBuild: lualatex not found (install TeX Live in Termux)", vim.log.levels.ERROR)
++      vim.notify("NotesBuild: lualatex not found (install TeX Live in Termux)", vim.log.levels.ERROR)
+       return
+     end
+ 
+-    local dir = vim.fn.fnamemodify(file, ":p:h")
+-    local base = vim.fn.fnamemodify(file, ":t")
+-    local name = vim.fn.fnamemodify(file, ":t:r")
++    local dir = vim.fn.fnamemodify(main, ":p:h")
++    local base = vim.fn.fnamemodify(main, ":t")
++    local name = vim.fn.fnamemodify(main, ":t:r")
+     local aux, log = dir .. "/" .. name .. ".aux", dir .. "/" .. name .. ".log"
+ 
+-    -- Find kld.cls by walking up from the note, so the build does not depend on
+-    -- the ~/texmf symlink. The trailing colon keeps TeX's default search path.
++    -- Find the class file by walking up from the document, so the build does not
++    -- depend on the ~/texmf symlink. The trailing colon keeps TeX's default
++    -- search path.
+     local env = {}
+-    local cls = vim.fs.find("kld.cls", { upward = true, path = dir, type = "file" })[1]
++    local cls = vim.fs.find("kld-cs-notes.cls", { upward = true, path = dir, type = "file" })[1]
+     if cls then
+       env.TEXINPUTS = vim.fn.fnamemodify(cls, ":h") .. ":" .. (vim.env.TEXINPUTS or "")
+     end
+ 
+-    if jobs[file] then vim.fn.jobstop(jobs[file]) end -- restart on a newer save
++    if jobs[main] then vim.fn.jobstop(jobs[main]) end -- restart on a newer save
+     local pass = 0
+ 
+     local function report_failure(code)
+@@ -100,11 +131,11 @@ local function kld_setup_build()
+       id = vim.fn.jobstart({
+         "lualatex", "-interaction=nonstopmode", "-synctex=1", "-file-line-error", base,
+       }, {
+-        cwd = dir, -- the build lands next to the note
++        cwd = dir, -- \input paths are relative to the main file; the build lands there
+         env = env,
+         on_exit = function(_, code)
+-          if jobs[file] ~= id then return end -- superseded by a newer build
+-          jobs[file] = nil
++          if jobs[main] ~= id then return end -- superseded by a newer build
++          jobs[main] = nil
+           vim.schedule(function()
+             if code ~= 0 then return report_failure(code) end
+             local needs_rerun = read(aux) ~= before
+@@ -120,21 +151,21 @@ local function kld_setup_build()
+         end,
+       })
+       if id <= 0 then
+-        vim.notify("KldBuild: could not start lualatex", vim.log.levels.ERROR)
++        vim.notify("NotesBuild: could not start lualatex", vim.log.levels.ERROR)
+         return
+       end
+-      jobs[file] = id
++      jobs[main] = id
+     end
+     run()
+   end
+ 
+-  -- remove build files next to the note (the PDF is kept)
++  -- remove the build files of the document (the PDF is kept)
+   local function clean(buf)
+     buf = (buf and buf > 0) and buf or vim.api.nvim_get_current_buf()
+-    local file = vim.api.nvim_buf_get_name(buf)
+-    if file == "" then return end
+-    local dir = vim.fn.fnamemodify(file, ":p:h")
+-    local name = vim.fn.fnamemodify(file, ":t:r")
++    local main = find_main(buf)
++    if not main then return end
++    local dir = vim.fn.fnamemodify(main, ":p:h")
++    local name = vim.fn.fnamemodify(main, ":t:r")
+     local n = 0
+     for _, ext in ipairs({ "aux", "log", "out", "toc", "lof", "lot", "fls", "fdb_latexmk",
+       "synctex.gz", "bbl", "blg", "nav", "snm", "vrb" }) do
+@@ -144,30 +175,30 @@ local function kld_setup_build()
+     vim.notify(("Removed %d build file(s) for %s"):format(n, name))
+   end
+ 
+-  local group = vim.api.nvim_create_augroup("KldBuild", { clear = true })
++  local group = vim.api.nvim_create_augroup("NotesBuild", { clear = true })
+   vim.api.nvim_create_autocmd("BufWritePost", {
+     group = group,
+     pattern = "*.tex",
+-    desc = "Build the LaTeX file with lualatex after every save",
++    desc = "Build the LaTeX document with lualatex after every save",
+     callback = function(args)
+-      if vim.g.kld_autobuild then build(args.buf, false) end
++      if vim.g.notes_autobuild then build(args.buf, false) end
+     end,
+   })
+-  vim.api.nvim_create_user_command("KldBuild", function() build(nil, true) end,
+-    { desc = "Build the current LaTeX file now" })
+-  vim.api.nvim_create_user_command("KldClean", function() clean() end,
+-    { desc = "Remove the build files of the current LaTeX file (keeps the PDF)" })
+-  vim.api.nvim_create_user_command("KldBuildToggle", function()
+-    vim.g.kld_autobuild = not vim.g.kld_autobuild
+-    vim.notify("Auto-build on save: " .. (vim.g.kld_autobuild and "on" or "off"))
++  vim.api.nvim_create_user_command("NotesBuild", function() build(nil, true) end,
++    { desc = "Build the current LaTeX document now" })
++  vim.api.nvim_create_user_command("NotesClean", function() clean() end,
++    { desc = "Remove the build files of the current LaTeX document (keeps the PDF)" })
++  vim.api.nvim_create_user_command("NotesBuildToggle", function()
++    vim.g.notes_autobuild = not vim.g.notes_autobuild
++    vim.notify("Auto-build on save: " .. (vim.g.notes_autobuild and "on" or "off"))
+   end, { desc = "Toggle building on every save" })
+   vim.api.nvim_create_autocmd("FileType", {
+     group = group,
+     pattern = "tex",
+     callback = function(args)
+       local o = { buffer = args.buf }
+-      vim.keymap.set("n", "<leader>cb", "<cmd>KldBuild<cr>", vim.tbl_extend("force", o, { desc = "LaTeX: Build" }))
+-      vim.keymap.set("n", "<leader>cc", "<cmd>KldClean<cr>", vim.tbl_extend("force", o, { desc = "LaTeX: Clean build files" }))
++      vim.keymap.set("n", "<leader>cb", "<cmd>NotesBuild<cr>", vim.tbl_extend("force", o, { desc = "LaTeX: Build" }))
++      vim.keymap.set("n", "<leader>cc", "<cmd>NotesClean<cr>", vim.tbl_extend("force", o, { desc = "LaTeX: Clean build files" }))
+     end,
+   })
+ end
+@@ -178,7 +209,7 @@ return {
+     init = function()
+       -- treat *.tex as LaTeX, not plain TeX
+       vim.g.tex_flavor = "latex"
+-      kld_setup_build()
++      notes_setup_build()
+     end,
+     opts = {
+       servers = {
+@@ -189,14 +220,14 @@ return {
+           settings = {
+             texlab = {
+               build = {
+-                executable = "lualatex", -- only used by :LspTexlabBuild; :w uses kld_setup_build()
++                executable = "lualatex", -- only used by :LspTexlabBuild; :w uses notes_setup_build()
+                 args = {
+                   "-interaction=nonstopmode",
+                   "-synctex=1",
+                   "-file-line-error",
+                   "%f",
+                 },
+-                onSave = false, -- building on :w is done by kld_setup_build() above
++                onSave = false, -- building on :w is done by notes_setup_build() above
+                 forwardSearchAfter = false, -- no PDF viewer on the phone
+               },
+               chktex = {
+diff --git a/fonts/README.md b/fonts/README.md
+index a4b519d..1680b62 100644
+--- a/fonts/README.md
++++ b/fonts/README.md
+@@ -10,7 +10,6 @@ same on every machine without installing anything system-wide.
+ | Body text, `\textbf`, `\textit`, `\textsf`       | Geist           | `Geist-Regular.ttf`, `Geist-Italic.ttf`, `Geist-Bold.ttf`, `Geist-BoldItalic.ttf`                 |
+ | `\emph`: the "key idea" (the only inline Ortica) | Ortica Linear   | `OrticaLinear-Regular.otf`                                                                        |
+ | Headings (`\section`, `\paragraph`, ...)         | Ortica Linear   | `OrticaLinear-Bold.otf`                                                                           |
+-| Document title (`\maketitle`)                    | Ortica Angular  | `OrticaAngular-Bold.otf`                                                                          |
+ | Code (`\texttt`, `\mathtt`, `verbatim`, listings) | Geist Mono     | `GeistMono-Regular.ttf`, `GeistMono-Italic.ttf`, `GeistMono-Bold.ttf`, `GeistMono-BoldItalic.ttf` |
+ | Math (`$...$`, equations)                        | Lete Sans Math  | `LeteSansMath.otf`, `LeteSansMath-Bold.otf`                                                       |
+ 
+@@ -44,6 +43,7 @@ the `OFL-*.txt` files in this directory.
+ | Ortica         | Collletttivo, https://www.collletttivo.it/ (OTFs)                                                            | `OFL-Ortica.txt`       |
+ | Lete Sans Math | https://github.com/abccsss/LeteSansMath (also on CTAN as `lete-sans-math`), package version 0.63             | `OFL-LeteSansMath.txt` |
+ 
+-Only the static files the class uses are included. LuaLaTeX handles static
+-fonts reliably, whereas the variable Geist files are not used.
+-Ortica Linear Light was left out because nothing uses it.
++Only static files are used: LuaLaTeX handles them reliably, whereas the variable
++Geist files are not used. `OrticaAngular-Bold.otf` is kept in this directory but
++not loaded by the class: it was the title font, and the notes no longer have a
++title block. Ortica Linear Light was left out because nothing uses it.
+diff --git a/kld.cls b/kld-cs-notes.cls
+similarity index 56%
+rename from kld.cls
+rename to kld-cs-notes.cls
+index 6c48e66..a2b3c1c 100644
+--- a/kld.cls
++++ b/kld-cs-notes.cls
+@@ -1,12 +1,13 @@
+-% kld.cls -- KLD CS Notes class (starter; format details still to be defined)
++% kld-cs-notes.cls -- document class of the KLD CS Notes project: a student's
++% personal note format. Independent project, not an official or approved KLD template.
+ \NeedsTeXFormat{LaTeX2e}
+-\ProvidesClass{kld}[2026/11/18 KLD CS Notes]
++\ProvidesClass{kld-cs-notes}[2026/11/27 KLD CS Notes class (personal, unofficial)]
+ 
+ % Class options: `noframe` hides the geometry frames that are shown while the
+ % layout is being worked out. Anything else is passed on to article.
+-\newif\ifkld@frame
+-\kld@frametrue
+-\DeclareOption{noframe}{\kld@framefalse}
++\newif\ifcsn@frame
++\csn@frametrue
++\DeclareOption{noframe}{\csn@framefalse}
+ \DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}
+ \ProcessOptions\relax
+ 
+@@ -16,19 +17,19 @@
+ \RequireLuaTeX
+ 
+ % --- Locate the repo root from wherever this class was found, so the same
+-% --- \documentclass{kld} works from any course subdirectory. If kld.cls was
++% --- \documentclass{kld-cs-notes} works from any course subdirectory. If the class file was
+ % --- found through a symlink (scripts/setup-termux.sh links it into
+ % --- ~/texmf), follow the link back into the repo. No tilde or hash
+ % --- characters here: they are special inside \directlua.
+-\edef\kld@root{\directlua{%
+-  local p = kpse.find_file("kld.cls", "tex") or "./kld.cls"
++\edef\csn@root{\directlua{%
++  local p = kpse.find_file("kld-cs-notes.cls", "tex") or "./kld-cs-notes.cls"
+   local t = lfs.symlinkattributes(p, "target")
+   if t then
+     if not t:find("^/") then t = p:gsub("[^/]*$", "") .. t end
+     p = t
+   end
+   tex.sprint(-2, p:match("^(.*)/[^/]*$") or ".")}}
+-\edef\kld@fonts{\kld@root/fonts}
++\edef\csn@fonts{\csn@root/fonts}
+ 
+ % --- Page layout. The printed notes are filed in a folder with the fastener at
+ % --- the top, hence the 2 cm top margin. `includeall` makes the margins apply
+@@ -36,11 +37,11 @@
+ % --- the text block is 21 - 0.5 - 0.5 - 0.5 - 3.5 = 16 cm wide, with a 3.5 cm
+ % --- column for \marginpar notes, 0.5 cm to its left. Notes go on the right
+ % --- (use \reversemarginpar for the left).
+-\ifkld@frame\PassOptionsToPackage{showframe}{geometry}\fi
++\ifcsn@frame\PassOptionsToPackage{showframe}{geometry}\fi
+ \RequirePackage[a4paper, includeall,
+   top=2cm, bottom=0.5cm, left=0.5cm, right=0.5cm,
+   marginparwidth=3.5cm, marginparsep=0.5cm,
+-  headheight=52pt, headsep=8pt, footskip=19pt]{geometry}
++  headheight=32pt, headsep=8pt, footskip=19pt]{geometry}
+ \RequirePackage{amsmath}   % before unicode-math, which is loaded with the fonts
+ \RequirePackage{fontspec}
+ 
+@@ -48,192 +49,178 @@
+ % ---   body text, \textbf, \textit ... Geist (regular, bold, italic)
+ % ---   \emph (the "key idea") ........ Ortica Linear Regular, upright
+ % ---   headings ...................... Ortica Linear Bold
+-% ---   document title ................ Ortica Angular Bold
+ % ---   \texttt, verbatim, code ....... Geist Mono
+ % ---   math (unicode-math) ........... Lete Sans Math
+ % --- Ortica has no italic, so inline it is used for \emph only.
+ % --- If any file is missing, the class warns and uses Latin Modern instead.
+-\newif\ifkld@fonts
+-\kld@fontstrue
+-\@for\kld@f:=%
++\newif\ifcsn@fonts
++\csn@fontstrue
++\@for\csn@f:=%
+   Geist-Regular.ttf,Geist-Italic.ttf,Geist-Bold.ttf,Geist-BoldItalic.ttf,%
+   GeistMono-Regular.ttf,GeistMono-Italic.ttf,GeistMono-Bold.ttf,%
+   GeistMono-BoldItalic.ttf,%
+-  OrticaLinear-Regular.otf,OrticaLinear-Bold.otf,OrticaAngular-Bold.otf,%
++  OrticaLinear-Regular.otf,OrticaLinear-Bold.otf,%
+   LeteSansMath.otf,LeteSansMath-Bold.otf%
+   \do{%
+-  \IfFileExists{\kld@fonts/\kld@f}{}{%
+-    \kld@fontsfalse
+-    \ClassWarning{kld}{Font file \kld@f\space not found in \kld@fonts}}}
+-\ifkld@fonts
++  \IfFileExists{\csn@fonts/\csn@f}{}{%
++    \csn@fontsfalse
++    \ClassWarning{kld-cs-notes}{Font file \csn@f\space not found in \csn@fonts}}}
++\ifcsn@fonts
+   % Body: Geist with its real bold and italic.
+   \setmainfont{Geist-Regular.ttf}[
+-    Path           = \kld@fonts/,
++    Path           = \csn@fonts/,
+     ItalicFont     = Geist-Italic.ttf,
+     BoldFont       = Geist-Bold.ttf,
+     BoldItalicFont = Geist-BoldItalic.ttf]
+   % \textsf is the same Geist family.
+   \setsansfont{Geist-Regular.ttf}[
+-    Path           = \kld@fonts/,
++    Path           = \csn@fonts/,
+     ItalicFont     = Geist-Italic.ttf,
+     BoldFont       = Geist-Bold.ttf,
+     BoldItalicFont = Geist-BoldItalic.ttf]
+   \setmonofont{GeistMono-Regular.ttf}[
+-    Path           = \kld@fonts/,
++    Path           = \csn@fonts/,
+     ItalicFont     = GeistMono-Italic.ttf,
+     BoldFont       = GeistMono-Bold.ttf,
+     BoldItalicFont = GeistMono-BoldItalic.ttf,
+     Scale          = MatchLowercase]
+-  \newfontfamily\kld@titlefont{OrticaAngular-Bold.otf}[Path=\kld@fonts/]
+   % Ortica Linear as a switch: Regular for \emph, Bold for headings.
+   % (Ortica has no italic, so an italic inside it stays upright, without a
+   % font warning.)
+-  \newfontfamily\kld@ortica{OrticaLinear-Regular.otf}[
+-    Path           = \kld@fonts/,
++  \newfontfamily\csn@ortica{OrticaLinear-Regular.otf}[
++    Path           = \csn@fonts/,
+     Scale          = MatchLowercase,
+     ItalicFont     = OrticaLinear-Regular.otf,
+     BoldFont       = OrticaLinear-Bold.otf,
+     BoldItalicFont = OrticaLinear-Bold.otf]
+   % (\boldmath: math inside a heading is as heavy as the heading text.)
+-  \newcommand\kld@headfont{\kld@ortica\bfseries\boldmath}
++  \newcommand\csn@headfont{\csn@ortica\bfseries\boldmath}
+   % \emph (which uses \em) is the one inline place Ortica appears.
+-  \DeclareRobustCommand\em{\@nomath\em \upshape\kld@ortica}
++  \DeclareRobustCommand\em{\@nomath\em \upshape\csn@ortica}
+   % Math: Lete Sans Math (a sans math font based on Lato), scaled to Geist's
+   % x-height. Loaded after the text fonts so the scaling has something to match.
+   \RequirePackage{unicode-math}
+   \setmathfont{LeteSansMath.otf}[
+-    Path     = \kld@fonts/,
++    Path     = \csn@fonts/,
+     BoldFont = LeteSansMath-Bold.otf,
+     Scale    = MatchLowercase]
+   % \mathtt (code inside math) in Geist Mono, like \texttt.
+   \setmathtt{GeistMono-Regular.ttf}[
+-    Path     = \kld@fonts/,
++    Path     = \csn@fonts/,
+     BoldFont = GeistMono-Bold.ttf,
+     Scale    = MatchLowercase]
+ \else
+-  \ClassWarning{kld}{Using Latin Modern instead of Geist, Ortica, Geist Mono and Lete Sans Math}
+-  \let\kld@titlefont\bfseries
+-  \let\kld@headfont\bfseries
+-  \let\kld@ortica\itshape
++  \ClassWarning{kld-cs-notes}{Using Latin Modern instead of Geist, Ortica, Geist Mono and Lete Sans Math}
++  \let\csn@headfont\bfseries
++  \let\csn@ortica\itshape
+ \fi
+ 
+-% Same as article's title block (centred), with the title set in Ortica Angular.
+-\renewcommand\@maketitle{%
+-  \newpage
+-  \null
+-  \vskip 2em%
+-  \begin{center}%
+-    \let\footnote\thanks
+-    {\kld@titlefont\LARGE \@title \par}%
+-    \vskip 1.5em%
+-    {\large
+-      \lineskip .5em%
+-      \begin{tabular}[t]{c}%
+-        \@author
+-      \end{tabular}\par}%
+-    \vskip 1em%
+-    {\large \@date}%
+-  \end{center}%
+-  \par
+-  \vskip 1.5em}
+-
+-% Headings: article's spacing and sizes, set in Ortica Linear Bold.
++% No title block: a note starts directly with its first \section, which is set
++% large (see below) and also appears in the page header.
++\renewcommand\maketitle{\ClassWarning{kld-cs-notes}{%
++  There is no title block; start the document with \string\section}}
++
++% --- Headings, set in Ortica Linear Bold.
++% ---   \section ......... the main parts: lettered (A, B, C ...), very large; the
++% ---                       current one is shown in the page header
++% ---   \subsection ...... the specific topics, numbered A.1, A.2, B.1 ...
++% ---   \subsubsection ... A.1.1, ...
++% --- Several files can be \input into one main file (see the README); the
++% --- letters and numbers then run on across them.
++\renewcommand\thesection{\Alph{section}}
+ \renewcommand\section{\@startsection{section}{1}{\z@}%
+-  {-3.5ex \@plus -1ex \@minus -.2ex}%
+-  {2.3ex \@plus.2ex}%
+-  {\normalfont\Large\kld@headfont}}
++  {-4ex \@plus -1ex \@minus -.2ex}%
++  {2.5ex \@plus.2ex}%
++  {\normalfont\raggedright\Huge\csn@headfont}}
+ \renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+-  {-3.25ex\@plus -1ex \@minus -.2ex}%
+-  {1.5ex \@plus .2ex}%
+-  {\normalfont\large\kld@headfont}}
++  {-3.5ex\@plus -1ex \@minus -.2ex}%
++  {1.8ex \@plus .2ex}%
++  {\normalfont\raggedright\Large\csn@headfont}}
+ \renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+   {-3.25ex\@plus -1ex \@minus -.2ex}%
+   {1.5ex \@plus .2ex}%
+-  {\normalfont\normalsize\kld@headfont}}
++  {\normalfont\raggedright\large\csn@headfont}}
+ \renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}%
+   {3.25ex \@plus1ex \@minus.2ex}%
+   {-1em}%
+-  {\normalfont\normalsize\kld@headfont}}
++  {\normalfont\normalsize\csn@headfont}}
+ \renewcommand\subparagraph{\@startsection{subparagraph}{5}{\parindent}%
+   {3.25ex \@plus1ex \@minus .2ex}%
+   {-1em}%
+-  {\normalfont\normalsize\kld@headfont}}
++  {\normalfont\normalsize\csn@headfont}}
+ 
+ % --- Course metadata, shown in the page header. Set it once per course in
+ % --- <course-dir>/course.tex, which is loaded automatically (see the end).
+-\gdef\kld@coursecode{}
+-\gdef\kld@coursename{}
+-\newcommand\coursecode[1]{\gdef\kld@coursecode{#1}}  % e.g. \coursecode{BSCS203}
++\gdef\csn@coursecode{}
++\gdef\csn@coursename{}
++\newcommand\coursecode[1]{\gdef\csn@coursecode{#1}}  % e.g. \coursecode{BSCS203}
+ \let\classsection\coursecode                          % same thing: the class section
+-\newcommand\course[1]{\gdef\kld@coursename{#1}}      % e.g. \course{Computer Architecture}
+-\gdef\kld@copyright{Copyright \copyright\ \the\year\ \kld@author}
+-\newcommand\copyrightnotice[1]{\gdef\kld@copyright{#1}}
+-
+-% \maketitle empties \@title, \@author and \@date once it has run, so keep our
+-% own copies for the header and footer, which are typeset later.
+-\gdef\kld@title{}
+-\gdef\kld@author{}
+-\gdef\kld@date{\today}
+-\let\kld@settitle\title
+-\let\kld@setauthor\author
+-\let\kld@setdate\date
+-\renewcommand\title[1]{\kld@settitle{#1}\gdef\kld@title{#1}}
+-\renewcommand\author[1]{\kld@setauthor{#1}\gdef\kld@author{#1}}
+-\renewcommand\date[1]{\kld@setdate{#1}\gdef\kld@date{#1}}
++\newcommand\course[1]{\gdef\csn@coursename{#1}}      % e.g. \course{Computer Architecture}
++\gdef\csn@copyright{Copyright \copyright\ \the\year\ \csn@author}
++\newcommand\copyrightnotice[1]{\gdef\csn@copyright{#1}}
++\gdef\csn@series{KLD CS Notes}   % the footer's second line: "A work from the ... series"
++\newcommand\seriesname[1]{\gdef\csn@series{#1}}
++
++% Author and date are kept in our own macros for the header and footer.
++\gdef\csn@author{}
++\gdef\csn@date{\today}
++\let\csn@setauthor\author
++\let\csn@setdate\date
++\renewcommand\author[1]{\csn@setauthor{#1}\gdef\csn@author{#1}}
++\renewcommand\date[1]{\csn@setdate{#1}\gdef\csn@date{#1}}
+ \author{}   % so a note without \author does not stop with an error
+ 
+ % --- "page of pages" for the footer: the last page number is written to the
+ % --- .aux file at the end of the run, so a first run shows "?" (latexmk reruns).
+-\gdef\kld@totalpages{?}
++\gdef\csn@totalpages{?}
+ \AtEndDocument{\clearpage
+-  \immediate\write\@mainaux{\string\gdef\string\kld@totalpages
++  \immediate\write\@mainaux{\string\gdef\string\csn@totalpages
+     {\the\numexpr\value{page}-1\relax}}}
+ 
+ % --- Running header and footer (fancyhdr)
+ % ---   header, left:  <class section> (Geist Mono italic) <course> (Geist bold)
+-% ---                  Section N: <section title> (Ortica; wraps, never shrinks)
++% ---                  Section A: <section title> (Ortica)
+ % ---          right:  author, date; a rule underneath
+-% ---   footer, left:  copyright notice (Geist Mono), then "A work from the KLD CS
+-% ---                  Notes series" (\emph); right: page of pages
+-% --- The header has room for four lines (headheight): a section title may wrap
+-% --- onto three lines.
+-% --- Before the first \section the second header line shows the \title.
++% ---   footer, left:  copyright notice (Geist Mono), then "A work from the <series>
++% ---                  series" (\emph); right: page of pages
++% --- The header is two lines. The boxes are \smash[t]ed, so a section title
++% --- that is too long for one line wraps upwards into the top margin instead of
++% --- pushing the text down or making fancyhdr complain about \headheight.
+ \RequirePackage{fancyhdr}
+-\newcommand\kld@codefont{\ttfamily\itshape}
+-\newcommand\kld@pagestyle{%
++\newcommand\csn@codefont{\ttfamily\itshape}
++\newcommand\csn@pagestyle{%
+   \fancyhf{}%
+   \renewcommand\headrulewidth{0.4pt}%
+   \renewcommand\footrulewidth{0pt}%
+-  \fancyhead[L]{\parbox[b]{0.62\headwidth}{\raggedright\normalsize
+-    \strut{\kld@codefont\kld@coursecode}\ {\large\bfseries\kld@coursename}\\
+-    \kld@ortica\rightmark}}%
+-  \fancyhead[R]{\parbox[b]{0.36\headwidth}{\raggedleft\normalsize
+-    \strut\kld@author\\  % \strut: the line exists even without an \author
+-    \kld@date}}%
++  \fancyhead[L]{\smash[t]{\parbox[b]{0.66\headwidth}{\raggedright\normalsize
++    \strut{\csn@codefont\csn@coursecode}\ {\large\bfseries\csn@coursename}\\
++    \csn@ortica\rightmark}}}%
++  \fancyhead[R]{\smash[t]{\parbox[b]{0.32\headwidth}{\raggedleft\normalsize
++    \strut\csn@author\\  % \strut: the line exists even without an \author
++    \csn@date}}}%
+   % Bottom-aligned boxes: the last footer line sits on the footer baseline, so
+   % the second line stays inside the 0.5 cm bottom margin.
+   \fancyfoot[L]{\parbox[b]{0.7\headwidth}{\raggedright\footnotesize
+-    {\ttfamily\kld@copyright}\\
+-    \emph{A work from the KLD CS Notes series}}}%
++    {\ttfamily\csn@copyright}\\
++    \emph{A work from the \csn@series\ series}}}%
+   \fancyfoot[R]{\parbox[b]{0.28\headwidth}{\raggedleft\footnotesize
+-    \thepage\ of \kld@totalpages\\ \strut}}}
++    \thepage\ of \csn@totalpages\\ \strut}}}
+ \pagestyle{fancy}
+-\kld@pagestyle
+-\fancypagestyle{plain}{\kld@pagestyle}  % \maketitle switches page 1 to `plain`
++\csn@pagestyle
++\fancypagestyle{plain}{\csn@pagestyle}  % same header and footer on `plain` pages
+ 
+-% The mark shown in the header: "Section 2: Registers and memory".
++% The mark shown in the header: "Section A: Registers and memory".
+ \renewcommand\sectionmark[1]{\markright{Section \thesection: #1}}
+ \def\subsectionmark#1{}  % fancyhdr would replace the mark with the subsection's
+-\AtBeginDocument{\markright{\kld@title}}
+ 
+ % psdextra lets math symbols (\alpha, \leq, \sum, ...) appear in headings:
+ % without it, hyperref fails to build the PDF bookmark when unicode-math is used.
+ \RequirePackage[hidelinks,psdextra]{hyperref}
+ 
+-% Per-course settings (\coursecode, \course, and optionally \author or
+-% \copyrightnotice) live in course.tex next to the notes. It is loaded here if
+-% it exists, so every note in the directory shares it; a note can override any
+-% of it in its own preamble.
++% Per-course settings (\coursecode, \course, and optionally \author,
++% \copyrightnotice or \seriesname) live in course.tex next to main.tex. It is
++% loaded here if it exists; the main file can override any of it in its
++% preamble.
+ \InputIfFileExists{course.tex}{}{}
+ 
+ % TODO: callout and code environments.
+diff --git a/operating-systems/01-processes.tex b/operating-systems/01-processes.tex
+deleted file mode 100644
+index c40d69e..0000000
+--- a/operating-systems/01-processes.tex
++++ /dev/null
+@@ -1,16 +0,0 @@
+-\documentclass{kld}
+-
+-\title{Processes}
+-\author{}
+-\date{\today}
+-
+-\begin{document}
+-\maketitle
+-
+-\section{Overview}
+-
+-\section{Key Ideas}
+-
+-\section{Summary}
+-
+-\end{document}
+diff --git a/operating-systems/course.tex b/operating-systems/course.tex
+index 3060d78..d22304b 100644
+--- a/operating-systems/course.tex
++++ b/operating-systems/course.tex
+@@ -1,5 +1,5 @@
+-% Course settings, loaded automatically by kld.cls for every note in this
+-% directory. A note can override any of them in its own preamble.
++% Course settings, loaded automatically by the class for main.tex.
++% main.tex can override any of them in its own preamble.
+ \coursecode{CODE000}        % TODO: the real course code, e.g. BSCS203
+ \course{Operating Systems}            % page header, top line (Geist bold)
+ % \author{Your Name}      % page header, right; also the copyright holder
+diff --git a/operating-systems/main.tex b/operating-systems/main.tex
+new file mode 100644
+index 0000000..ed1f070
+--- /dev/null
++++ b/operating-systems/main.tex
+@@ -0,0 +1,13 @@
++\documentclass{kld-cs-notes}
++
++\author{}
++% \date{\today}   % the default; set it to pin a date
++
++\begin{document}
++
++% The sections, in order. Each one lives in its own file under sections/ and
++% starts with \section{...}. Add one with:  scripts/new-section.sh <course> "Title"
++\input{sections/a-processes}
++%% sections end (new-section.sh inserts new \input lines above this line)
++
++\end{document}
+diff --git a/operating-systems/sections/a-processes.tex b/operating-systems/sections/a-processes.tex
+new file mode 100644
+index 0000000..262ce87
+--- /dev/null
++++ b/operating-systems/sections/a-processes.tex
+@@ -0,0 +1,8 @@
++% !TeX root = ../main.tex
++\section{Processes}
++
++\subsection{Overview}
++
++\subsection{Key ideas}
++
++\subsection{Summary}
+diff --git a/scripts/new-course.sh b/scripts/new-course.sh
+index f0fd759..e8a07a4 100755
+--- a/scripts/new-course.sh
++++ b/scripts/new-course.sh
+@@ -1,6 +1,7 @@
+ #!/usr/bin/env bash
+-# Create a course directory (kebab-case, no spaces) with a README and a
+-# course.tex that holds the course code and name shown in the page header.
++# Create a course directory (kebab-case, no spaces) with a README, a course.tex
++# (course code and name shown in the page header) and a main.tex that the
++# course's sections are \input into (add them with scripts/new-section.sh).
+ # Usage: scripts/new-course.sh "Course Name" [COURSECODE]
+ #   e.g. scripts/new-course.sh "Computer Architecture" BSCS203
+ # Without a code, a placeholder (CODE000) is written; edit course.tex later.
+@@ -22,22 +23,28 @@ dir="$root/$slug"
+ mkdir -p "$dir"
+ 
+ cat > "$dir/course.tex" <<EOF
+-% Course settings, loaded automatically by kld.cls for every note in this
+-% directory. A note can override any of them in its own preamble.
++% Course settings, loaded automatically by the class for main.tex.
++% main.tex can override any of them in its own preamble.
+ \\coursecode{$code}        % page header, top line (Geist Mono italic)
+ \\course{$name}            % page header, top line (Geist bold)
+ % \\author{Your Name}      % page header, right; also the copyright holder
+ % \\copyrightnotice{Copyright \\copyright\\ 2026 Your Name}   % page footer, left
+ EOF
+ 
++author=$(git config user.name 2>/dev/null || true)
++main=$(cat "$root/templates/main.tex")
++main=${main//__AUTHOR__/$author}
++printf '%s\n' "$main" > "$dir/main.tex"
++
+ cat > "$dir/README.md" <<EOF
+ # $name
+ 
+ ## Notes
+ 
+-Add a note with:
++\`main.tex\` is the document; each section is a file under \`sections/\`.
++Add a section with:
+ 
+-    scripts/new-note.sh $slug "Topic title"
++    scripts/new-section.sh $slug "Section title"
+ 
+ The course code and name in the page header come from \`course.tex\`.
+ 
+@@ -46,4 +53,4 @@ The course code and name in the page header come from \`course.tex\`.
+ - (list the books, lectures and papers these notes are based on)
+ EOF
+ 
+-echo "created $slug/ (README.md, course.tex)"
++echo "created $slug/ (README.md, course.tex, main.tex); next: scripts/new-section.sh $slug \"Section title\""
+diff --git a/scripts/new-note.sh b/scripts/new-note.sh
+deleted file mode 100755
+index f9203a4..0000000
+--- a/scripts/new-note.sh
++++ /dev/null
+@@ -1,37 +0,0 @@
+-#!/usr/bin/env bash
+-# Create the next numbered note in a course from templates/note.tex.
+-# Usage: scripts/new-note.sh <course-dir> "Topic title"
+-#   e.g. scripts/new-note.sh computer-architecture "Number Systems"
+-#   -> computer-architecture/01-number-systems.tex
+-set -euo pipefail
+-
+-[ $# -ge 2 ] || { echo "usage: $0 <course-dir> \"Topic title\"" >&2; exit 1; }
+-
+-root=$(cd "$(dirname "$0")/.." && pwd)
+-course="${1%/}"
+-shift
+-title="$*"
+-dir="$root/$course"
+-[ -d "$dir" ] || { echo "error: no course directory '$course' (create it with scripts/new-course.sh)" >&2; exit 1; }
+-
+-slug=$(printf '%s' "$title" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
+-[ -n "$slug" ] || { echo "error: title has no usable characters" >&2; exit 1; }
+-
+-# next number = highest existing NN-*.tex + 1
+-last=0
+-for f in "$dir"/[0-9][0-9]-*.tex; do
+-  [ -e "$f" ] || continue
+-  n=$(basename "$f" | cut -c1-2)
+-  n=$((10#$n))
+-  [ "$n" -gt "$last" ] && last=$n
+-done
+-file=$(printf '%s/%02d-%s.tex' "$dir" $((last + 1)) "$slug")
+-[ ! -e "$file" ] || { echo "error: $file already exists" >&2; exit 1; }
+-
+-author=$(git config user.name 2>/dev/null || true)
+-content=$(cat "$root/templates/note.tex")
+-content=${content//__TITLE__/$title}
+-content=${content//__AUTHOR__/$author}
+-printf '%s\n' "$content" > "$file"
+-
+-echo "created ${file#"$root"/}"
+diff --git a/scripts/new-section.sh b/scripts/new-section.sh
+new file mode 100755
+index 0000000..53f6f32
+--- /dev/null
++++ b/scripts/new-section.sh
+@@ -0,0 +1,56 @@
++#!/usr/bin/env bash
++# Add a section to a course: creates sections/<letter>-<title>.tex from
++# templates/section.tex and adds its \input line to the course's main.tex.
++# The first section of a course is "A", then B, C, ... (the letters in the PDF
++# follow the \input order in main.tex; the file letters just keep files sorted).
++# Usage: scripts/new-section.sh <course-dir> "Section title"
++#   e.g. scripts/new-section.sh computer-architecture "Number Systems"
++#   -> computer-architecture/sections/a-number-systems.tex
++set -euo pipefail
++
++[ $# -ge 2 ] || { echo "usage: $0 <course-dir> \"Section title\"" >&2; exit 1; }
++
++root=$(cd "$(dirname "$0")/.." && pwd)
++course="${1%/}"
++shift
++title="$*"
++dir="$root/$course"
++[ -d "$dir" ] || { echo "error: no course directory '$course' (create it with scripts/new-course.sh)" >&2; exit 1; }
++[ -f "$dir/main.tex" ] || { echo "error: $course/main.tex is missing" >&2; exit 1; }
++grep -q '^%% sections end' "$dir/main.tex" ||
++  { echo "error: $course/main.tex has no '%% sections end' line (see templates/main.tex)" >&2; exit 1; }
++
++slug=$(printf '%s' "$title" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
++[ -n "$slug" ] || { echo "error: title has no usable characters" >&2; exit 1; }
++
++# next letter = the one after the last existing sections/<letter>-*.tex
++letters=abcdefghijklmnopqrstuvwxyz
++last=""
++for f in "$dir"/sections/[a-z]-*.tex; do
++  [ -e "$f" ] || continue
++  last=$(basename "$f" | cut -c1)
++done
++if [ -z "$last" ]; then
++  letter=a
++else
++  idx=$(expr index "$letters" "$last")
++  [ "$idx" -lt 26 ] || { echo "error: already 26 sections (a-z)" >&2; exit 1; }
++  letter=${letters:$idx:1}
++fi
++
++mkdir -p "$dir/sections"
++base="$letter-$slug"
++file="$dir/sections/$base.tex"
++[ ! -e "$file" ] || { echo "error: sections/$base.tex already exists" >&2; exit 1; }
++
++content=$(cat "$root/templates/section.tex")
++content=${content//__TITLE__/$title}
++printf '%s\n' "$content" > "$file"
++
++# add \input{sections/<base>} above the marker line in main.tex
++tmp=$(mktemp)
++LINE="\\input{sections/$base}" awk '/^%% sections end/ { print ENVIRON["LINE"] } { print }' "$dir/main.tex" > "$tmp"
++cat "$tmp" > "$dir/main.tex"
++rm -f "$tmp"
++
++echo "created $course/sections/$base.tex and added it to $course/main.tex"
+diff --git a/scripts/setup-termux.sh b/scripts/setup-termux.sh
+index 0a2b00f..20a2892 100755
+--- a/scripts/setup-termux.sh
++++ b/scripts/setup-termux.sh
+@@ -18,14 +18,22 @@ link() { # link <source> <target>
+   echo "linked   $dst"
+ }
+ 
+-# Install kld.cls where TeX itself looks (TEXMFHOME), so a plain `lualatex`
+-# finds it too, not only latexmk. The class follows the symlink to find fonts/.
++# Install kld-cs-notes.cls where TeX itself looks (TEXMFHOME), so a plain
++# `lualatex` finds it too, not only latexmk. The class follows the symlink to
++# find fonts/.
+ texmfhome=$( (kpsewhich -var-value TEXMFHOME 2>/dev/null || true) | head -n1 )
+ case "$texmfhome" in
+   ""|*"{"*|*","*|*":"*) texmfhome="$HOME/texmf" ;;
+ esac
+ texmfhome=${texmfhome/#\~/$HOME}
+-link "$root/kld.cls" "$texmfhome/tex/latex/kld/kld.cls"
++link "$root/kld-cs-notes.cls" "$texmfhome/tex/latex/kld-cs-notes/kld-cs-notes.cls"
++# remove the link of the class's old name (kld.cls), if an earlier setup made it
++old="$texmfhome/tex/latex/kld/kld.cls"
++if [ -L "$old" ]; then
++  rm "$old"
++  rmdir "$(dirname "$old")" 2>/dev/null || true
++  echo "removed  $old (old class name)"
++fi
+ 
+ link "$root/config/latexmkrc" "${XDG_CONFIG_HOME:-$HOME/.config}/latexmk/latexmkrc"
+ link "$root/config/chktexrc"  "$HOME/.chktexrc"
+diff --git a/templates/main.tex b/templates/main.tex
+new file mode 100644
+index 0000000..3d6dc9c
+--- /dev/null
++++ b/templates/main.tex
+@@ -0,0 +1,12 @@
++\documentclass{kld-cs-notes}
++
++\author{__AUTHOR__}
++% \date{\today}   % the default; set it to pin a date
++
++\begin{document}
++
++% The sections, in order. Each one lives in its own file under sections/ and
++% starts with \section{...}. Add one with:  scripts/new-section.sh <course> "Title"
++%% sections end (new-section.sh inserts new \input lines above this line)
++
++\end{document}
+diff --git a/templates/note.tex b/templates/note.tex
+deleted file mode 100644
+index 96d226d..0000000
+--- a/templates/note.tex
++++ /dev/null
+@@ -1,16 +0,0 @@
+-\documentclass{kld}
+-
+-\title{__TITLE__}
+-\author{__AUTHOR__}
+-\date{\today}
+-
+-\begin{document}
+-\maketitle
+-
+-\section{Overview}
+-
+-\section{Key Ideas}
+-
+-\section{Summary}
+-
+-\end{document}
+diff --git a/templates/section.tex b/templates/section.tex
+new file mode 100644
+index 0000000..d25ca41
+--- /dev/null
++++ b/templates/section.tex
+@@ -0,0 +1,8 @@
++% !TeX root = ../main.tex
++\section{__TITLE__}
++
++\subsection{Overview}
++
++\subsection{Key ideas}
++
++\subsection{Summary}
