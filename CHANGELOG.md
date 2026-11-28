@@ -19,7 +19,7 @@ file.
    and give it the next patch number.
 2. Fill in the one-line summary, what you will notice, and the files touched.
 3. Commit with a short message that points here, for example
-   `Patch 11: tighten header spacing`. No long message needed.
+   `Patch 12: tighten header spacing`. No long message needed.
 
 ## Naming patch files
 
@@ -35,6 +35,22 @@ Patch files in `patches/` are named `NN-what-it-does.patch`:
 ---
 
 ## Patches
+
+### Patch 11: Tune math font size
+*2026-11-28 · Minor · `patches/11-tune-math-font-scale.patch`*
+
+Math looked slightly too big next to the text. The math font (Lete Sans Math)
+was scaled to match the *lowercase* height of Geist, which enlarged it about
+18% and left math capitals and digits roughly 10% taller than the text's.
+
+- The math font now has a fixed scale of 1.07, which makes its capitals the same
+  height as Geist's capitals. Lowercase math letters come out a little smaller
+  than before; digits and capitals sit closer to the surrounding text.
+- Code inside math (`\mathtt`) is unchanged.
+- If it still looks off to you, change `Scale = 1.07` in `kld-cs-notes.cls`
+  (lower is smaller).
+
+Files: `kld-cs-notes.cls`, `CONTEXT.md`, `CHANGELOG.md`
 
 ### Patch 10: Changelog and patch naming
 *2026-11-28 · Minor · `patches/10-add-changelog-and-patch-naming.patch`*

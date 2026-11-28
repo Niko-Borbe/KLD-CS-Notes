@@ -228,8 +228,9 @@ in `fonts/` but not loaded.
   `amsmath` (before `unicode-math`), `fontspec`, `unicode-math`, `fancyhdr`,
   and `hyperref` (`hidelinks,psdextra`).
 - Fonts are loaded with `fontspec` using full file names and `Path=`; Ortica
-  and Geist Mono use `Scale=MatchLowercase`; math is Lete Sans Math with
-  `\setmathtt` to Geist Mono.
+  and Geist Mono use `Scale=MatchLowercase`; math is Lete Sans Math at a fixed
+  `Scale=1.07` (its capitals then match Geist's; `MatchLowercase` made math
+  capitals and digits about 10% too tall), with `\setmathtt` to Geist Mono.
 - Headings (`\section`..`\subparagraph`) and `\emph` are redefined for the
   font roles above; `\thesection` is `\Alph{section}`.
 - Metadata: `\classsection`, `\course`, `\copyrightnotice`, `\seriesname`, plus
@@ -296,10 +297,10 @@ Open / next:
   the changelog carries the detail. Every patch must include its own
   `CHANGELOG.md` entry (newest first, next patch number, template at the bottom
   of that file, plain language) and be delivered with a one-line suggested commit
-  message such as `Patch 11: tighten header spacing`.
+  message such as `Patch 12: tighten header spacing`.
 - Patch files are named `NN-what-it-does.patch` (number from the changelog,
   lowercase hyphenated words, starting with a verb), e.g.
-  `11-tighten-header-spacing.patch`, so the name says what the patch does.
+  `12-tighten-header-spacing.patch`, so the name says what the patch does.
 
 ## 9. Maintaining this file
 

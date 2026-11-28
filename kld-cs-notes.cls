@@ -97,13 +97,15 @@
   \newcommand\csn@headfont{\csn@ortica\bfseries\boldmath}
   % \emph (which uses \em) is the one inline place Ortica appears.
   \DeclareRobustCommand\em{\@nomath\em \upshape\csn@ortica}
-  % Math: Lete Sans Math (a sans math font based on Lato), scaled to Geist's
-  % x-height. Loaded after the text fonts so the scaling has something to match.
+  % Math: Lete Sans Math (a sans math font based on Lato), at a fixed scale so
+  % its capitals match Geist's capital height (0.71 / 0.662 = 1.07). The earlier
+  % MatchLowercase enlarged it about 18% (its x-height is small), which made math
+  % capitals and digits stand out from the text.
   \RequirePackage{unicode-math}
   \setmathfont{LeteSansMath.otf}[
     Path     = \csn@fonts/,
     BoldFont = LeteSansMath-Bold.otf,
-    Scale    = MatchLowercase]
+    Scale    = 1.07]
   % \mathtt (code inside math) in Geist Mono, like \texttt.
   \setmathtt{GeistMono-Regular.ttf}[
     Path     = \csn@fonts/,

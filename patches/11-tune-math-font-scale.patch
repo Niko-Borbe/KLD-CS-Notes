@@ -1,0 +1,88 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 29c30ca..73e91e1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -19,7 +19,7 @@ file.
+    and give it the next patch number.
+ 2. Fill in the one-line summary, what you will notice, and the files touched.
+ 3. Commit with a short message that points here, for example
+-   `Patch 11: tighten header spacing`. No long message needed.
++   `Patch 12: tighten header spacing`. No long message needed.
+ 
+ ## Naming patch files
+ 
+@@ -36,6 +36,22 @@ Patch files in `patches/` are named `NN-what-it-does.patch`:
+ 
+ ## Patches
+ 
++### Patch 11: Tune math font size
++*2026-11-28 · Minor · `patches/11-tune-math-font-scale.patch`*
++
++Math looked slightly too big next to the text. The math font (Lete Sans Math)
++was scaled to match the *lowercase* height of Geist, which enlarged it about
++18% and left math capitals and digits roughly 10% taller than the text's.
++
++- The math font now has a fixed scale of 1.07, which makes its capitals the same
++  height as Geist's capitals. Lowercase math letters come out a little smaller
++  than before; digits and capitals sit closer to the surrounding text.
++- Code inside math (`\mathtt`) is unchanged.
++- If it still looks off to you, change `Scale = 1.07` in `kld-cs-notes.cls`
++  (lower is smaller).
++
++Files: `kld-cs-notes.cls`, `CONTEXT.md`, `CHANGELOG.md`
++
+ ### Patch 10: Changelog and patch naming
+ *2026-11-28 · Minor · `patches/10-add-changelog-and-patch-naming.patch`*
+ 
+diff --git a/CONTEXT.md b/CONTEXT.md
+index fadd7fa..f1574d3 100644
+--- a/CONTEXT.md
++++ b/CONTEXT.md
+@@ -228,8 +228,9 @@ in `fonts/` but not loaded.
+   `amsmath` (before `unicode-math`), `fontspec`, `unicode-math`, `fancyhdr`,
+   and `hyperref` (`hidelinks,psdextra`).
+ - Fonts are loaded with `fontspec` using full file names and `Path=`; Ortica
+-  and Geist Mono use `Scale=MatchLowercase`; math is Lete Sans Math with
+-  `\setmathtt` to Geist Mono.
++  and Geist Mono use `Scale=MatchLowercase`; math is Lete Sans Math at a fixed
++  `Scale=1.07` (its capitals then match Geist's; `MatchLowercase` made math
++  capitals and digits about 10% too tall), with `\setmathtt` to Geist Mono.
+ - Headings (`\section`..`\subparagraph`) and `\emph` are redefined for the
+   font roles above; `\thesection` is `\Alph{section}`.
+ - Metadata: `\classsection`, `\course`, `\copyrightnotice`, `\seriesname`, plus
+@@ -296,10 +297,10 @@ Open / next:
+   the changelog carries the detail. Every patch must include its own
+   `CHANGELOG.md` entry (newest first, next patch number, template at the bottom
+   of that file, plain language) and be delivered with a one-line suggested commit
+-  message such as `Patch 11: tighten header spacing`.
++  message such as `Patch 12: tighten header spacing`.
+ - Patch files are named `NN-what-it-does.patch` (number from the changelog,
+   lowercase hyphenated words, starting with a verb), e.g.
+-  `11-tighten-header-spacing.patch`, so the name says what the patch does.
++  `12-tighten-header-spacing.patch`, so the name says what the patch does.
+ 
+ ## 9. Maintaining this file
+ 
+diff --git a/kld-cs-notes.cls b/kld-cs-notes.cls
+index 0932604..8a3cf38 100644
+--- a/kld-cs-notes.cls
++++ b/kld-cs-notes.cls
+@@ -97,13 +97,15 @@
+   \newcommand\csn@headfont{\csn@ortica\bfseries\boldmath}
+   % \emph (which uses \em) is the one inline place Ortica appears.
+   \DeclareRobustCommand\em{\@nomath\em \upshape\csn@ortica}
+-  % Math: Lete Sans Math (a sans math font based on Lato), scaled to Geist's
+-  % x-height. Loaded after the text fonts so the scaling has something to match.
++  % Math: Lete Sans Math (a sans math font based on Lato), at a fixed scale so
++  % its capitals match Geist's capital height (0.71 / 0.662 = 1.07). The earlier
++  % MatchLowercase enlarged it about 18% (its x-height is small), which made math
++  % capitals and digits stand out from the text.
+   \RequirePackage{unicode-math}
+   \setmathfont{LeteSansMath.otf}[
+     Path     = \csn@fonts/,
+     BoldFont = LeteSansMath-Bold.otf,
+-    Scale    = MatchLowercase]
++    Scale    = 1.07]
+   % \mathtt (code inside math) in Geist Mono, like \texttt.
+   \setmathtt{GeistMono-Regular.ttf}[
+     Path     = \csn@fonts/,
