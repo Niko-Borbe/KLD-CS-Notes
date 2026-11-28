@@ -6,7 +6,7 @@ can continue without the earlier chat. For the public-facing description see
 `README.md`; this file adds the decisions, constraints, internals and open
 items behind it.
 
-*Last updated: 2026-11-28 (synced with the GitHub repo; class renamed, two-line header, no title, lettered
+*Last updated: 2026-11-28 (changelog added; synced with the GitHub repo; class renamed, two-line header, no title, lettered
 sections `A)`, class-section label, main file + imported sections). Keep this file current: update it
 whenever a decision, a file or the status changes (see "Maintaining this
 file").*
@@ -70,8 +70,8 @@ could cause the owner problems. So:
 - The **GitHub repo is the source of truth**: before changing anything, clone or
   pull it (`git clone` works from the sandbox) and base work on its latest
   commit. Applied patches are stored in `patches/` (the owner commits each one
-  with a message such as "MAJOR! ..." or "Minor! ..."; commit messages mention a
-  changelog, but there is no changelog file yet).
+  with a message such as "MAJOR! ..." or "Minor! ..."). Every patch has an entry
+  in `CHANGELOG.md`, so the commit message can be short and point there).
 - Assistants working in a cloud sandbox cannot reach the owner's phone or push
   to the repo (GitHub API calls were blocked; `git clone` works). Changes have
   been delivered as **text patches** (`git apply`, verified with
@@ -99,8 +99,9 @@ KLD-CS-Notes/
 │   ├── new-course.sh        scripts/new-course.sh "Course Name" [COURSECODE]
 │   └── new-section.sh       scripts/new-section.sh <course-dir> "Section title"
 ├── config/                  latexmkrc, texlab.lua, chktexrc, latexindent.yaml
+├── CHANGELOG.md             human-readable history, one entry per patch
 ├── CONTEXT.md               this file
-├── patches/                 the patches delivered so far, in the order they were applied
+├── patches/                 the patches delivered so far, NN-what-it-does.patch, in the order applied
 ├── LICENSE                  MIT, "Copyright (c) 2026 Niko Roel A. Borbe"
 ├── README.md  .editorconfig  .gitattributes  .gitignore
 ```
@@ -262,7 +263,8 @@ Done:
 
 - Repo scaffold, per-course directories (main file + `sections/`), scripts
   (`setup-termux.sh`, `new-course.sh`, `new-section.sh`), configs, fonts and
-  licenses, README, MIT license, `patches/` history.
+  licenses, README, MIT license, `patches/` history, `CHANGELOG.md` (one entry
+  per patch so far, plus a template).
 - texlab (language server + chktex) and a direct lualatex build-on-save autocmd
   (with reruns, main-file detection) for Termux/LazyVim.
 - Fonts and math font integrated; page layout, two-line header, footer, lettered
@@ -290,6 +292,14 @@ Open / next:
   the interpretation choices made.
 - Keep the project unofficial in wording: no bare "KLD" for the class or
   commands (see "Naming and attribution").
+- Writing a commit message for every small change is tiring for the owner, so
+  the changelog carries the detail. Every patch must include its own
+  `CHANGELOG.md` entry (newest first, next patch number, template at the bottom
+  of that file, plain language) and be delivered with a one-line suggested commit
+  message such as `Patch 11: tighten header spacing`.
+- Patch files are named `NN-what-it-does.patch` (number from the changelog,
+  lowercase hyphenated words, starting with a verb), e.g.
+  `11-tighten-header-spacing.patch`, so the name says what the patch does.
 
 ## 9. Maintaining this file
 
@@ -297,4 +307,5 @@ The owner asked for this file to be kept current from now on. Whenever a
 change alters the decisions, layout, workflow, status or open items above, update
 the relevant section in the same piece of work and bump the date. A copy is
 also stored in the claude.ai Project "KLD-CS-Notes" so it travels with the
-project; keep both in sync.
+project; keep both in sync. The same goes for `CHANGELOG.md`: add its entry in
+the same patch as the change.

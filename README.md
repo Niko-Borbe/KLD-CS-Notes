@@ -34,8 +34,9 @@ KLD-CS-Notes/
 │   ├── new-course.sh        create a course directory (course.tex, main.tex)
 │   └── new-section.sh       add the next lettered section to a course
 ├── config/                  shared tool configs (latexmk, texlab, chktex, latexindent)
+├── CHANGELOG.md             what changed, patch by patch, in plain language
 ├── CONTEXT.md               project briefing (decisions, internals, status) for handing over
-├── patches/                 incoming change patches, kept for reference (applied in order)
+├── patches/                 incoming change patches, named NN-what-it-does.patch (applied in order)
 ├── LICENSE                  MIT license for the repository's own files
 ├── .editorconfig  .gitattributes  .gitignore
 └── README.md
@@ -190,6 +191,14 @@ Ortica sets the headings and `\emph` (the "key idea"). Geist Mono sets code
 `unicode-math`, and the class loads `amsmath`, so `align`, `pmatrix` and friends
 work out of the box. Math symbols in headings work too (the class loads
 `hyperref` with `psdextra`).
+
+## Changelog
+
+`CHANGELOG.md` lists every change, patch by patch, newest first, in plain
+language, with a tag for how big the change is (MAJOR, Minor, QuickFix) and a
+note when you have to do something after applying it. The project grows in
+small patches (kept in `patches/`), so the changelog is the place to read what
+happened and why; commit messages can stay short and point to it.
 
 ## License
 
