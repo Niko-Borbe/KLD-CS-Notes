@@ -159,17 +159,22 @@ geometry frames are drawn (`showframe`) while the layout is being worked out;
 use `\documentclass[noframe]{kld-cs-notes}` to hide them. Note that 0.5 cm is
 inside the unprintable area of many printers.
 
+**Colour rule.** The notes are printed, so the whole class stays in grayscale
+to keep printing cost low. Unless the author says otherwise, colour is only for
+code blocks and illustrations; text, headings, rules, notes and references stay
+black and grey.
+
 **Margin notes.** Two macros put things in the margin column:
 
 - `\marginnote{text}`: a textual note on a grey background, like the shaded
   asides in the books. Example: `\marginnote{Canonical form is just a fancy word
   for standard form.}`
 - `\marginref{Figure 2.9}{Truth table with multiple TRUE minterms}`: a pointer
-  to a figure, table or equation, with no background: the label in colour, the
-  caption in bold. The caption is optional: `\marginref{Table 3.1}`.
+  to a figure, table or equation, with no background: the label and the caption
+  are both bold. The caption is optional: `\marginref{Table 3.1}`.
 
-The colours are `csn-note-bg` and `csn-ref`; change them with `\definecolor`
-in `main.tex` or `course.tex`. Both macros wrap `\marginpar`, so they go in the
+The grey is `csn-note-bg`; change it with `\definecolor` in `main.tex` or
+`course.tex`. Both macros wrap `\marginpar`, so they go in the
 paragraph they belong to (not inside a heading).
 
 **Header and footer** (`fancyhdr`):
@@ -233,5 +238,6 @@ all rights to them stay with their authors.
 
 ## Roadmap
 
-- Finish the class (code listings)
+- Finish the class: code blocks (colour allowed) and illustrations/pictures
+  (colour allowed)
 - Build PDFs on GitHub Actions and publish them as release assets

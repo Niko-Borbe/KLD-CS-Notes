@@ -243,12 +243,13 @@
 % ---                              a reference to a figure, table, equation ...
 % ---                              with no background; the caption is optional:
 % ---                              \marginref{Table 3.1}
-% --- Colours (change them with \definecolor in main.tex or course.tex):
+% --- COLOUR RULE: the notes are printed, so the whole class stays in grayscale
+% --- to keep printing cheap. Colour is allowed only in code blocks and
+% --- illustrations, unless the author explicitly says otherwise.
+% --- Colour (change it with \definecolor in main.tex or course.tex):
 % ---   csn-note-bg  grey of the \marginnote box
-% ---   csn-ref      colour of the label in \marginref
 \RequirePackage{xcolor}
 \definecolor{csn-note-bg}{gray}{0.85}
-\definecolor{csn-ref}{rgb}{0.05,0.42,0.68}
 \newcommand\marginnote[1]{%
   \marginpar{%
     \setlength\fboxsep{4pt}%
@@ -258,9 +259,10 @@
 \NewDocumentCommand\marginref{m g}{%
   \marginpar{%
     \raggedright\footnotesize\bfseries
-    {\color{csn-ref}#1}%
+    #1%
     \IfValueT{#2}{\ #2}}}
 
-% TODO: code environments (callouts are \marginnote and \marginref for now).
+% TODO: code blocks (coloured syntax highlighting is allowed there) and
+% illustrations/pictures (coloured allowed). See CONTEXT.md, "Open / next".
 
 \endinput

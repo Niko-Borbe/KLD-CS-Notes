@@ -19,7 +19,7 @@ file.
    and give it the next patch number.
 2. Fill in the one-line summary, what you will notice, and the files touched.
 3. Commit with a short message that points here, for example
-   `Patch 13: tighten header spacing`. No long message needed.
+   `Patch 14: tighten header spacing`. No long message needed.
 
 ## Naming patch files
 
@@ -35,6 +35,21 @@ Patch files in `patches/` are named `NN-what-it-does.patch`:
 ---
 
 ## Patches
+
+### Patch 13: Grayscale rule, plain margin references
+*2026-11-28 · Minor · `patches/13-add-grayscale-rule.patch`*
+
+The notes are printed, so they stay grayscale. The blue label on `\marginref` is
+gone, and the rule is written down for future work.
+
+- `\marginref` labels are now black and bold, like the caption.
+- New rule in `README.md`, `CONTEXT.md` and the class: unless the author says
+  otherwise, everything is grayscale; colour is only for code blocks and
+  illustrations.
+- Code blocks and illustrations/pictures are added to the next objectives (both
+  may use colour). The `csn-ref` colour no longer exists.
+
+Files: `kld-cs-notes.cls`, `README.md`, `CONTEXT.md`, `CHANGELOG.md`
 
 ### Patch 12: Footer rule, footer gap and margin macros
 *2026-11-28 · Minor · `patches/12-add-footer-rule-and-margin-macros.patch`*

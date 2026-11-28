@@ -233,10 +233,14 @@ in `fonts/` but not loaded.
   and Geist Mono use `Scale=MatchLowercase`; math is Lete Sans Math at a fixed
   `Scale=1.07` (its capitals then match Geist's; `MatchLowercase` made math
   capitals and digits about 10% too tall), with `\setmathtt` to Geist Mono.
+- **Grayscale rule (owner's choice):** the class is printed, so everything stays
+  in grayscale to keep printing cost low. Unless the author explicitly says
+  otherwise, colour appears **only in code blocks and illustrations**. Do not
+  add coloured text, headings, links (`hidelinks` is on), rules or boxes.
 - Margin macros (the 3.5 cm column): `\marginnote{text}` wraps `\marginpar` in a
   `\colorbox` (grey, colour `csn-note-bg`, `\fboxsep` 4pt, `\parbox` of
   `\marginparwidth` minus the padding, footnotesize); `\marginref{label}{caption}`
-  is a plain bold footnotesize `\marginpar` with the label in `csn-ref` blue and
+  is a plain bold footnotesize `\marginpar` with a bold label and
   an optional caption (`\NewDocumentCommand`, argument type `g`). `xcolor` is
   loaded for this.
 - Headings (`\section`..`\subparagraph`) and `\emph` are redefined for the
@@ -286,8 +290,12 @@ Open / next:
   owner's group); correct it if another course is taught to a different section.
 - **Author:** `main.tex` files use `\author{}`, so author and copyright holder
   are blank until set (in `main.tex` or `course.tex`).
-- Code environments for the format (the class has a TODO). Margin callouts are
-  done: `\marginnote` and `\marginref` (see section 6).
+- **Code blocks** for the format (the class has a TODO): colour (syntax
+  highlighting) is allowed here.
+- **Illustrations and pictures** (figures with captions, with `\marginref`
+  pointers): colour is allowed here. The owner will likely continue this in a
+  different Claude account, so everything needed is in this file.
+- Margin callouts are done: `\marginnote` and `\marginref` (see section 6).
 - Optional GitHub Actions workflow to build PDFs and publish them as release
   assets.
 - Decide when to turn `showframe` off by default.
