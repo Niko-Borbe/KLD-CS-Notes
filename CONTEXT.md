@@ -6,7 +6,7 @@ can continue without the earlier chat. For the public-facing description see
 `README.md`; this file adds the decisions, constraints, internals and open
 items behind it.
 
-*Last updated: 2026-11-18. Keep this file current: update it whenever a
+*Last updated: 2026-11-18 (header/footer revision). Keep this file current: update it whenever a
 decision, a file or the status changes (see "Maintaining this file").*
 
 ## 1. What this is
@@ -129,12 +129,19 @@ warns and falls back to Latin Modern.
   column (`\marginpar`) 3.5 cm wide, 0.5 cm from the text. Text block is
   16 cm wide. Notes go on the right (`\reversemarginpar` for the left).
   0.5 cm is inside many printers' unprintable zone.
-- `fancyhdr` header, left: course code (Geist Mono italic) + course name (Geist
-  bold); second line `Section N: full title` (Ortica). Right: author, then
-  date. A rule under the header.
-- Footer, left: copyright notice (Geist Mono); right: `page of pages`.
+- `fancyhdr` header at 10 pt, left: class section code (Geist Mono italic;
+  `\coursecode`, alias `\classsection`) + course name (Geist bold); second line
+  `Section N: full title` (Ortica). Right: author, then date. A rule under the
+  header. A long section title **wraps onto more lines (it is not shrunk)**; the
+  header has `headheight` 48pt, room for four lines (a three-line title), and the
+  date stays level with the last left line.
+- Footer (8 pt), left: copyright notice (Geist Mono), and under it *A work from
+  the KLD CS Notes series* in `\emph` (Ortica); right: `page of pages` on the
+  copyright line. The boxes are bottom-aligned so the second line stays inside
+  the 0.5 cm bottom margin (`footskip` 19pt).
 - Interpretations made where the request was ambiguous: "BSCS203" is the course
-  code (`\coursecode`), "Course" the course name (`\course`), "current date" is
+  code, which the owner calls the "class" section (`\coursecode`, alias
+  `\classsection`), "Course" the course name (`\course`), "current date" is
   `\date` (defaults to `\today`), the section line follows `\section` only (and
   shows the note's `\title` on page 1), the copyright defaults to
   "Copyright © <year> <author>" (`\copyrightnotice{...}` overrides).
@@ -143,7 +150,7 @@ warns and falls back to Latin Modern.
 
 - Loads `article` (10pt, a4paper), requires LuaLaTeX (`iftex`), `geometry`,
   `amsmath` (before `unicode-math`), `fontspec`, `unicode-math`, `fancyhdr`,
-  `graphicx` and `hyperref` (`hidelinks,psdextra`).
+  and `hyperref` (`hidelinks,psdextra`).
 - Fonts are loaded with `fontspec` using full file names and `Path=`; Ortica
   and Geist Mono use `Scale=MatchLowercase`; math is Lete Sans Math with
   `\setmathtt` to Geist Mono.
@@ -157,7 +164,7 @@ warns and falls back to Latin Modern.
 - Total pages: written to the `.aux` file at the end of the run, read on the
   next run, so the first build shows "of ?" (latexmk/texlab rerun
   automatically).
-- Header lines are fitted with `\kld@fit` (scaled down, never wrapped).
+- Header and footer cells are `\parbox[b]` boxes (0.62 / 0.36 of `\headwidth` in the header, 0.7 / 0.28 in the footer), so text wraps inside them.
 
 Gotchas already hit and fixed (do not reintroduce):
 
@@ -167,11 +174,11 @@ Gotchas already hit and fixed (do not reintroduce):
   `plain` is redefined with the same header, and private copies are kept.
 - fancyhdr overrides `\subsectionmark`; the class neutralises it so the header
   follows sections only.
-- A box directly after `\\` inside a fancyhdr field opens an extra line; the
-  fit box starts with `\leavevmode`.
+- A box directly after `\\` inside a fancyhdr field opens an extra line (needs
+  `\leavevmode`); the current header uses `\parbox`es and avoids this.
 - Nested `\textit` inside `\emph` warned about a missing Ortica italic; Ortica's
   italic faces are mapped to its upright ones.
-- `\headheight` is 22pt; fancyhdr warns if the header becomes taller.
+- `\headheight` (48pt) and `\footskip` (19pt) must cover the wrapped header and the two-line footer; fancyhdr warns if they are too small.
 
 ## 7. Status
 

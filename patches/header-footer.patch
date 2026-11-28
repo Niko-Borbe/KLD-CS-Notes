@@ -1,0 +1,170 @@
+diff --git a/CONTEXT.md b/CONTEXT.md
+index 481acb1..0cb7e3a 100644
+--- a/CONTEXT.md
++++ b/CONTEXT.md
+@@ -6,7 +6,7 @@ can continue without the earlier chat. For the public-facing description see
+ `README.md`; this file adds the decisions, constraints, internals and open
+ items behind it.
+ 
+-*Last updated: 2026-11-18. Keep this file current: update it whenever a
++*Last updated: 2026-11-18 (header/footer revision). Keep this file current: update it whenever a
+ decision, a file or the status changes (see "Maintaining this file").*
+ 
+ ## 1. What this is
+@@ -129,12 +129,19 @@ warns and falls back to Latin Modern.
+   column (`\marginpar`) 3.5 cm wide, 0.5 cm from the text. Text block is
+   16 cm wide. Notes go on the right (`\reversemarginpar` for the left).
+   0.5 cm is inside many printers' unprintable zone.
+-- `fancyhdr` header, left: course code (Geist Mono italic) + course name (Geist
+-  bold); second line `Section N: full title` (Ortica). Right: author, then
+-  date. A rule under the header.
+-- Footer, left: copyright notice (Geist Mono); right: `page of pages`.
++- `fancyhdr` header at 10 pt, left: class section code (Geist Mono italic;
++  `\coursecode`, alias `\classsection`) + course name (Geist bold); second line
++  `Section N: full title` (Ortica). Right: author, then date. A rule under the
++  header. A long section title **wraps onto more lines (it is not shrunk)**; the
++  header has `headheight` 48pt, room for four lines (a three-line title), and the
++  date stays level with the last left line.
++- Footer (8 pt), left: copyright notice (Geist Mono), and under it *A work from
++  the KLD CS Notes series* in `\emph` (Ortica); right: `page of pages` on the
++  copyright line. The boxes are bottom-aligned so the second line stays inside
++  the 0.5 cm bottom margin (`footskip` 19pt).
+ - Interpretations made where the request was ambiguous: "BSCS203" is the course
+-  code (`\coursecode`), "Course" the course name (`\course`), "current date" is
++  code, which the owner calls the "class" section (`\coursecode`, alias
++  `\classsection`), "Course" the course name (`\course`), "current date" is
+   `\date` (defaults to `\today`), the section line follows `\section` only (and
+   shows the note's `\title` on page 1), the copyright defaults to
+   "Copyright © <year> <author>" (`\copyrightnotice{...}` overrides).
+@@ -143,7 +150,7 @@ warns and falls back to Latin Modern.
+ 
+ - Loads `article` (10pt, a4paper), requires LuaLaTeX (`iftex`), `geometry`,
+   `amsmath` (before `unicode-math`), `fontspec`, `unicode-math`, `fancyhdr`,
+-  `graphicx` and `hyperref` (`hidelinks,psdextra`).
++  and `hyperref` (`hidelinks,psdextra`).
+ - Fonts are loaded with `fontspec` using full file names and `Path=`; Ortica
+   and Geist Mono use `Scale=MatchLowercase`; math is Lete Sans Math with
+   `\setmathtt` to Geist Mono.
+@@ -157,7 +164,7 @@ warns and falls back to Latin Modern.
+ - Total pages: written to the `.aux` file at the end of the run, read on the
+   next run, so the first build shows "of ?" (latexmk/texlab rerun
+   automatically).
+-- Header lines are fitted with `\kld@fit` (scaled down, never wrapped).
++- Header and footer cells are `\parbox[b]` boxes (0.62 / 0.36 of `\headwidth` in the header, 0.7 / 0.28 in the footer), so text wraps inside them.
+ 
+ Gotchas already hit and fixed (do not reintroduce):
+ 
+@@ -167,11 +174,11 @@ Gotchas already hit and fixed (do not reintroduce):
+   `plain` is redefined with the same header, and private copies are kept.
+ - fancyhdr overrides `\subsectionmark`; the class neutralises it so the header
+   follows sections only.
+-- A box directly after `\\` inside a fancyhdr field opens an extra line; the
+-  fit box starts with `\leavevmode`.
++- A box directly after `\\` inside a fancyhdr field opens an extra line (needs
++  `\leavevmode`); the current header uses `\parbox`es and avoids this.
+ - Nested `\textit` inside `\emph` warned about a missing Ortica italic; Ortica's
+   italic faces are mapped to its upright ones.
+-- `\headheight` is 22pt; fancyhdr warns if the header becomes taller.
++- `\headheight` (48pt) and `\footskip` (19pt) must cover the wrapped header and the two-line footer; fancyhdr warns if they are too small.
+ 
+ ## 7. Status
+ 
+diff --git a/README.md b/README.md
+index 3f21b9d..640ff15 100644
+--- a/README.md
++++ b/README.md
+@@ -109,14 +109,17 @@ unprintable area of many printers.
+ 
+ | | Left | Right |
+ | --- | --- | --- |
+-| Header, line 1 | course code (Geist Mono italic), course name (Geist bold) | author |
++| Header, line 1 | class section (Geist Mono italic), course name (Geist bold) | author |
+ | Header, line 2 | `Section N: section title` (Ortica); the note's title on the first page | date |
+-| Footer | copyright notice (Geist Mono) | `page of pages` |
++| Footer, line 1 | copyright notice (Geist Mono) | `page of pages` |
++| Footer, line 2 | *A work from the KLD CS Notes series* (`\emph`, Ortica) | |
+ 
+-A rule runs under the header. Long section titles are scaled down to fit on
+-one line. The values come from:
++A rule runs under the header. The header is set at 10 pt and has room for four
++lines: a long section title wraps onto further lines instead of shrinking, and
++the date stays level with the last one. The values come from:
+ 
+-- `course.tex` in the course directory: `\coursecode{BSCS203}` and
++- `course.tex` in the course directory: `\coursecode{BSCS203}` (the class
++  section; `\classsection` is the same command) and
+   `\course{Computer Architecture}` (optionally `\author{...}` or
+   `\copyrightnotice{...}` for the whole course);
+ - the note itself: `\title`, `\author` and `\date` (which defaults to today);
+diff --git a/kld.cls b/kld.cls
+index 48c31d8..e63d2c8 100644
+--- a/kld.cls
++++ b/kld.cls
+@@ -40,7 +40,7 @@
+ \RequirePackage[a4paper, includeall,
+   top=2cm, bottom=0.5cm, left=0.5cm, right=0.5cm,
+   marginparwidth=3.5cm, marginparsep=0.5cm,
+-  headheight=22pt, headsep=8pt, footskip=12pt]{geometry}
++  headheight=48pt, headsep=8pt, footskip=19pt]{geometry}
+ \RequirePackage{amsmath}   % before unicode-math, which is loaded with the fonts
+ \RequirePackage{fontspec}
+ 
+@@ -164,6 +164,7 @@
+ \gdef\kld@coursecode{}
+ \gdef\kld@coursename{}
+ \newcommand\coursecode[1]{\gdef\kld@coursecode{#1}}  % e.g. \coursecode{BSCS203}
++\let\classsection\coursecode                          % same thing: the class section
+ \newcommand\course[1]{\gdef\kld@coursename{#1}}      % e.g. \course{Computer Architecture}
+ \gdef\kld@copyright{Copyright \copyright\ \the\year\ \kld@author}
+ \newcommand\copyrightnotice[1]{\gdef\kld@copyright{#1}}
+@@ -189,31 +190,33 @@
+     {\the\numexpr\value{page}-1\relax}}}
+ 
+ % --- Running header and footer (fancyhdr)
+-% ---   header, left:  <course code> (Geist Mono italic) <course> (Geist bold)
+-% ---                  Section N: <section title> (Ortica)
++% ---   header, left:  <class section> (Geist Mono italic) <course> (Geist bold)
++% ---                  Section N: <section title> (Ortica; wraps, never shrinks)
+ % ---          right:  author, date; a rule underneath
+-% ---   footer, left:  copyright notice (Geist Mono); right: page of pages
++% ---   footer, left:  copyright notice (Geist Mono), then "A work from the KLD CS
++% ---                  Notes series" (\emph); right: page of pages
++% --- The header has room for four lines (headheight): a section title may wrap
++% --- onto three lines.
+ % --- Before the first \section the second header line shows the \title.
+ \RequirePackage{fancyhdr}
+-\RequirePackage{graphicx}
+ \newcommand\kld@codefont{\ttfamily\itshape}
+-% One header line that never wraps: scaled down if wider than #1.
+-% (\leavevmode: a box straight after \\ would otherwise open an extra line.)
+-\newcommand\kld@fit[2]{%
+-  \leavevmode\setbox\z@\hbox{#2}%
+-  \ifdim\wd\z@>#1\relax\resizebox{#1}{!}{\unhbox\z@}\else\box\z@\fi}
+ \newcommand\kld@pagestyle{%
+   \fancyhf{}%
+   \renewcommand\headrulewidth{0.4pt}%
+   \renewcommand\footrulewidth{0pt}%
+-  \fancyhead[L]{\small
+-    \kld@fit{0.62\headwidth}{{\kld@codefont\kld@coursecode}\ {\bfseries\kld@coursename}}\\
+-    \kld@fit{0.62\headwidth}{\kld@ortica\rightmark}}%
+-  \fancyhead[R]{\small
+-    \kld@fit{0.36\headwidth}{\kld@author}\\
+-    \kld@fit{0.36\headwidth}{\kld@date}}%
+-  \fancyfoot[L]{\footnotesize\ttfamily\kld@copyright}%
+-  \fancyfoot[R]{\footnotesize\thepage\ of \kld@totalpages}}
++  \fancyhead[L]{\parbox[b]{0.62\headwidth}{\raggedright\normalsize
++    \strut{\kld@codefont\kld@coursecode}\ {\bfseries\kld@coursename}\\
++    \kld@ortica\rightmark}}%
++  \fancyhead[R]{\parbox[b]{0.36\headwidth}{\raggedleft\normalsize
++    \strut\kld@author\\  % \strut: the line exists even without an \author
++    \kld@date}}%
++  % Bottom-aligned boxes: the last footer line sits on the footer baseline, so
++  % the second line stays inside the 0.5 cm bottom margin.
++  \fancyfoot[L]{\parbox[b]{0.7\headwidth}{\raggedright\footnotesize
++    {\ttfamily\kld@copyright}\\
++    \emph{A work from the KLD CS Notes series}}}%
++  \fancyfoot[R]{\parbox[b]{0.28\headwidth}{\raggedleft\footnotesize
++    \thepage\ of \kld@totalpages\\ \strut}}}
+ \pagestyle{fancy}
+ \kld@pagestyle
+ \fancypagestyle{plain}{\kld@pagestyle}  % \maketitle switches page 1 to `plain`

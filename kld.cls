@@ -40,7 +40,7 @@
 \RequirePackage[a4paper, includeall,
   top=2cm, bottom=0.5cm, left=0.5cm, right=0.5cm,
   marginparwidth=3.5cm, marginparsep=0.5cm,
-  headheight=22pt, headsep=8pt, footskip=12pt]{geometry}
+  headheight=48pt, headsep=8pt, footskip=19pt]{geometry}
 \RequirePackage{amsmath}   % before unicode-math, which is loaded with the fonts
 \RequirePackage{fontspec}
 
@@ -164,6 +164,7 @@
 \gdef\kld@coursecode{}
 \gdef\kld@coursename{}
 \newcommand\coursecode[1]{\gdef\kld@coursecode{#1}}  % e.g. \coursecode{BSCS203}
+\let\classsection\coursecode                          % same thing: the class section
 \newcommand\course[1]{\gdef\kld@coursename{#1}}      % e.g. \course{Computer Architecture}
 \gdef\kld@copyright{Copyright \copyright\ \the\year\ \kld@author}
 \newcommand\copyrightnotice[1]{\gdef\kld@copyright{#1}}
@@ -189,31 +190,33 @@
     {\the\numexpr\value{page}-1\relax}}}
 
 % --- Running header and footer (fancyhdr)
-% ---   header, left:  <course code> (Geist Mono italic) <course> (Geist bold)
-% ---                  Section N: <section title> (Ortica)
+% ---   header, left:  <class section> (Geist Mono italic) <course> (Geist bold)
+% ---                  Section N: <section title> (Ortica; wraps, never shrinks)
 % ---          right:  author, date; a rule underneath
-% ---   footer, left:  copyright notice (Geist Mono); right: page of pages
+% ---   footer, left:  copyright notice (Geist Mono), then "A work from the KLD CS
+% ---                  Notes series" (\emph); right: page of pages
+% --- The header has room for four lines (headheight): a section title may wrap
+% --- onto three lines.
 % --- Before the first \section the second header line shows the \title.
 \RequirePackage{fancyhdr}
-\RequirePackage{graphicx}
 \newcommand\kld@codefont{\ttfamily\itshape}
-% One header line that never wraps: scaled down if wider than #1.
-% (\leavevmode: a box straight after \\ would otherwise open an extra line.)
-\newcommand\kld@fit[2]{%
-  \leavevmode\setbox\z@\hbox{#2}%
-  \ifdim\wd\z@>#1\relax\resizebox{#1}{!}{\unhbox\z@}\else\box\z@\fi}
 \newcommand\kld@pagestyle{%
   \fancyhf{}%
   \renewcommand\headrulewidth{0.4pt}%
   \renewcommand\footrulewidth{0pt}%
-  \fancyhead[L]{\small
-    \kld@fit{0.62\headwidth}{{\kld@codefont\kld@coursecode}\ {\bfseries\kld@coursename}}\\
-    \kld@fit{0.62\headwidth}{\kld@ortica\rightmark}}%
-  \fancyhead[R]{\small
-    \kld@fit{0.36\headwidth}{\kld@author}\\
-    \kld@fit{0.36\headwidth}{\kld@date}}%
-  \fancyfoot[L]{\footnotesize\ttfamily\kld@copyright}%
-  \fancyfoot[R]{\footnotesize\thepage\ of \kld@totalpages}}
+  \fancyhead[L]{\parbox[b]{0.62\headwidth}{\raggedright\normalsize
+    \strut{\kld@codefont\kld@coursecode}\ {\bfseries\kld@coursename}\\
+    \kld@ortica\rightmark}}%
+  \fancyhead[R]{\parbox[b]{0.36\headwidth}{\raggedleft\normalsize
+    \strut\kld@author\\  % \strut: the line exists even without an \author
+    \kld@date}}%
+  % Bottom-aligned boxes: the last footer line sits on the footer baseline, so
+  % the second line stays inside the 0.5 cm bottom margin.
+  \fancyfoot[L]{\parbox[b]{0.7\headwidth}{\raggedright\footnotesize
+    {\ttfamily\kld@copyright}\\
+    \emph{A work from the KLD CS Notes series}}}%
+  \fancyfoot[R]{\parbox[b]{0.28\headwidth}{\raggedleft\footnotesize
+    \thepage\ of \kld@totalpages\\ \strut}}}
 \pagestyle{fancy}
 \kld@pagestyle
 \fancypagestyle{plain}{\kld@pagestyle}  % \maketitle switches page 1 to `plain`

@@ -109,14 +109,17 @@ unprintable area of many printers.
 
 | | Left | Right |
 | --- | --- | --- |
-| Header, line 1 | course code (Geist Mono italic), course name (Geist bold) | author |
+| Header, line 1 | class section (Geist Mono italic), course name (Geist bold) | author |
 | Header, line 2 | `Section N: section title` (Ortica); the note's title on the first page | date |
-| Footer | copyright notice (Geist Mono) | `page of pages` |
+| Footer, line 1 | copyright notice (Geist Mono) | `page of pages` |
+| Footer, line 2 | *A work from the KLD CS Notes series* (`\emph`, Ortica) | |
 
-A rule runs under the header. Long section titles are scaled down to fit on
-one line. The values come from:
+A rule runs under the header. The header is set at 10 pt and has room for four
+lines: a long section title wraps onto further lines instead of shrinking, and
+the date stays level with the last one. The values come from:
 
-- `course.tex` in the course directory: `\coursecode{BSCS203}` and
+- `course.tex` in the course directory: `\coursecode{BSCS203}` (the class
+  section; `\classsection` is the same command) and
   `\course{Computer Architecture}` (optionally `\author{...}` or
   `\copyrightnotice{...}` for the whole course);
 - the note itself: `\title`, `\author` and `\date` (which defaults to today);
