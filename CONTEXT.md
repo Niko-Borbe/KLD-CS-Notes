@@ -6,7 +6,7 @@ can continue without the earlier chat. For the public-facing description see
 `README.md`; this file adds the decisions, constraints, internals and open
 items behind it.
 
-*Last updated: 2026-11-28 (class renamed, two-line header, no title, lettered
+*Last updated: 2026-11-28 (synced with the GitHub repo; class renamed, two-line header, no title, lettered
 sections `A)`, class-section label, main file + imported sections). Keep this file current: update it
 whenever a decision, a file or the status changes (see "Maintaining this
 file").*
@@ -67,6 +67,11 @@ could cause the owner problems. So:
   glyphs look wrong in the PDF, the fonts may need re-saving (e.g. with
   fontTools) or converting to TTF. (`OrticaAngular-Bold.otf` is no longer
   loaded, so it no longer triggers it.)
+- The **GitHub repo is the source of truth**: before changing anything, clone or
+  pull it (`git clone` works from the sandbox) and base work on its latest
+  commit. Applied patches are stored in `patches/` (the owner commits each one
+  with a message such as "MAJOR! ..." or "Minor! ..."; commit messages mention a
+  changelog, but there is no changelog file yet).
 - Assistants working in a cloud sandbox cannot reach the owner's phone or push
   to the repo (GitHub API calls were blocked; `git clone` works). Changes have
   been delivered as **text patches** (`git apply`, verified with
@@ -95,6 +100,8 @@ KLD-CS-Notes/
 │   └── new-section.sh       scripts/new-section.sh <course-dir> "Section title"
 ├── config/                  latexmkrc, texlab.lua, chktexrc, latexindent.yaml
 ├── CONTEXT.md               this file
+├── patches/                 the patches delivered so far, in the order they were applied
+├── LICENSE                  MIT, "Copyright (c) 2026 Niko Roel A. Borbe"
 ├── README.md  .editorconfig  .gitattributes  .gitignore
 ```
 
@@ -255,7 +262,7 @@ Done:
 
 - Repo scaffold, per-course directories (main file + `sections/`), scripts
   (`setup-termux.sh`, `new-course.sh`, `new-section.sh`), configs, fonts and
-  licenses, README.
+  licenses, README, MIT license, `patches/` history.
 - texlab (language server + chktex) and a direct lualatex build-on-save autocmd
   (with reruns, main-file detection) for Termux/LazyVim.
 - Fonts and math font integrated; page layout, two-line header, footer, lettered
@@ -271,7 +278,6 @@ Open / next:
 - Callout and code environments for the format (the class has a TODO).
 - Optional GitHub Actions workflow to build PDFs and publish them as release
   assets.
-- Choose a license for the notes (the fonts are OFL).
 - Decide when to turn `showframe` off by default.
 - The Ortica `(cff)` font warning on TeX Live 2026 (see section 2) is unverified.
 

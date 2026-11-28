@@ -35,6 +35,8 @@ KLD-CS-Notes/
 │   └── new-section.sh       add the next lettered section to a course
 ├── config/                  shared tool configs (latexmk, texlab, chktex, latexindent)
 ├── CONTEXT.md               project briefing (decisions, internals, status) for handing over
+├── patches/                 incoming change patches, kept for reference (applied in order)
+├── LICENSE                  MIT license for the repository's own files
 ├── .editorconfig  .gitattributes  .gitignore
 └── README.md
 ```
@@ -189,6 +191,13 @@ Ortica sets the headings and `\emph` (the "key idea"). Geist Mono sets code
 work out of the box. Math symbols in headings work too (the class loads
 `hyperref` with `psdextra`).
 
+## License
+
+The notes, class, scripts and configs are released under the MIT License (see
+`LICENSE`). The fonts in `fonts/` keep their own SIL Open Font License; the
+license texts travel with them. The books listed below are not included, and
+all rights to them stay with their authors.
+
 ## References
 
 - Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau, *Operating Systems:
@@ -203,4 +212,3 @@ work out of the box. Math symbols in headings work too (the class loads
 
 - Finish the class (callouts, code listings)
 - Build PDFs on GitHub Actions and publish them as release assets
-- Add a license (notes and fonts)
