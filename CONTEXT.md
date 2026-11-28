@@ -34,11 +34,17 @@ decision, a file or the status changes (see "Maintaining this file").*
   no GUI PDF viewer on the phone, and no Mason (it cannot run on Android).
 - Engine: **LuaLaTeX** (needed for OpenType fonts via `fontspec`).
   Build driver: **latexmk**. LSP: Termux's native **texlab** (installed with
-  `pkg install texlab`, not Mason) with **chktex**; the texlab build runs
-  latexmk on every save. Formatter: latexindent.
-- The owner's Termux TeX Live **version is unknown**. Testing so far was on
-  TeX Live 2023 in a cloud sandbox, so anything newer-package-dependent should be
-  checked on the phone.
+  `pkg install texlab`, not Mason) with **chktex**. texlab does **not** build:
+  an autocmd in `config/texlab.lua` runs `latexmk -lualatex` on every `:w` (the
+  texlab build was unreliable on the phone). Formatter: latexindent.
+- The owner's Termux has **TeX Live 2026** (seen in build logs). Testing in the
+  cloud sandbox was on TeX Live 2023 (and Neovim 0.9.5 for the Lua), so
+  anything version-dependent should be checked on the phone.
+- Known on the phone's TeX Live 2026: LuaTeX prints `(cff): invalid real value
+  to pack. Continuing, but the font looks wrong` for the three Ortica `.otf`
+  files; the PDF is still produced. Not reproduced in the sandbox; if the Ortica
+  glyphs look wrong in the PDF, the fonts may need re-saving (e.g. with
+  fontTools) or converting to TTF.
 - Assistants working in a cloud sandbox cannot reach the owner's phone or push
   to the repo (GitHub API calls were blocked; `git clone` works). Changes have
   been delivered as **text patches** (`git apply`, verified with
@@ -79,7 +85,7 @@ build output (`*.pdf`, `*.aux`, ...) is gitignored, only sources are committed.
 scripts/setup-termux.sh                                   # once
 scripts/new-course.sh "Computer Architecture" BSCS203     # once per course
 scripts/new-note.sh computer-architecture "Number Systems"
-nvim computer-architecture/01-number-systems.tex          # :w builds the PDF (texlab)
+nvim computer-architecture/01-number-systems.tex          # :w builds the PDF (latexmk)
 git add -A && git commit -m "computer-architecture: number systems" && git push
 ```
 
@@ -97,8 +103,13 @@ How the pieces find each other (this is where bugs were):
 - `config/latexmkrc` sets `$pdf_mode = 4` (lualatex) and walks up from the
   current directory / the file given until it finds `kld.cls`, adding that
   directory to `TEXINPUTS`.
-- texlab runs `latexmk -cd -lualatex ... %f` on save, so the build happens in the
-  note's own directory.
+- Building on `:w`: `config/texlab.lua` defines a `BufWritePost *.tex` autocmd
+  that runs `latexmk -lualatex -interaction=nonstopmode -synctex=1
+  -file-line-error <file>` in the note's directory as a background job (a newer
+  save restarts it). It builds only files containing `\documentclass` (so not
+  `course.tex`), reports success or failure as a message, and puts errors from the
+  `.log` into the quickfix list. Commands: `:KldBuild`, `:KldBuildToggle`
+  (`vim.g.kld_autobuild`); keys `<leader>cb` (build), `<leader>cc` (clean).
 - `kld.cls` locates `fonts/` from its own location: it uses `kpse.find_file`
   and follows the symlink (`lfs.symlinkattributes`) back into the repo, in a
   `\directlua` block. Avoid `~` and `#` inside `\directlua`.
@@ -162,7 +173,7 @@ warns and falls back to Latin Modern.
 - `course.tex` in the note's directory is loaded with `\InputIfFileExists`, so
   every note in a course shares it and can override it in its own preamble.
 - Total pages: written to the `.aux` file at the end of the run, read on the
-  next run, so the first build shows "of ?" (latexmk/texlab rerun
+  next run, so the first build shows "of ?" (latexmk reruns
   automatically).
 - Header and footer cells are `\parbox[b]` boxes (0.62 / 0.36 of `\headwidth` in the header, 0.7 / 0.28 in the footer), so text wraps inside them.
 
@@ -186,7 +197,7 @@ Done:
 
 - Repo scaffold, per-course directories, scripts (`setup-termux.sh`,
   `new-course.sh`, `new-note.sh`), configs, fonts and licenses, README.
-- texlab + chktex + latexmk (lualatex) build-on-save setup for Termux/LazyVim.
+- texlab (language server + chktex) and a direct latexmk/lualatex build-on-save autocmd for Termux/LazyVim.
 - Fonts and math font integrated; page layout, header and footer implemented and
   tested (multi-page, margin notes, long titles, plain `lualatex`, latexmk,
   missing-font fallback, note without `course.tex` or `\author`).

@@ -45,10 +45,10 @@ Conventions:
 | --------------------- | ----------------------------------------------------------- |
 | LuaLaTeX (TeX Live)   | Engine; needed for OpenType fonts through `fontspec`        |
 | latexmk               | Build driver (runs LuaLaTeX as often as needed)             |
-| texlab                | LaTeX language server; also builds the PDF on every save    |
+| texlab                | LaTeX language server (diagnostics, completion, formatting) |
 | chktex                | Linter for common LaTeX mistakes                            |
 | latexindent           | Formatter                                                   |
-| Neovim (LazyVim)      | Editor; the LSP setup is in `config/texlab.lua`             |
+| Neovim (LazyVim)      | Editor; LSP and build-on-save are in `config/texlab.lua`    |
 | Git and `gh`          | Version control and GitHub                                  |
 | Geist, Ortica, Geist Mono, Lete Sans Math | Body text, headings and emphasis, code, math (see `fonts/README.md`) |
 
@@ -85,8 +85,14 @@ git add -A && git commit -m "computer-architecture: number systems" && git push
 
 Build by hand with `latexmk <file>.tex` from anywhere in the repo (a plain
 `lualatex <file>.tex` works too once the setup script has run).
-`latexmk -C <file>.tex` removes the build files. In Neovim, `<leader>cb` builds
-and `<leader>cc` cleans.
+`latexmk -C <file>.tex` removes the build files.
+
+In Neovim, every `:w` of a note runs `latexmk -lualatex` in the background (an
+autocmd in `config/texlab.lua`; texlab itself does not build). The result shows
+as a message (`Built 01-number-systems.pdf`), and on failure the errors go to the
+quickfix list (`:copen`). Files without `\documentclass`, such as `course.tex`,
+are not built. Commands: `:KldBuild` builds now, `:KldBuildToggle` turns
+auto-build on or off; keys `<leader>cb` builds and `<leader>cc` cleans.
 
 ## The `kld` class
 
@@ -127,7 +133,7 @@ the date stays level with the last one. The values come from:
   with `\copyrightnotice{...}`.
 
 The "of N" page count is written on the first run and read on the next, so the
-first build shows `of ?` (`latexmk` and the texlab build rerun by themselves).
+first build shows `of ?` (`latexmk` reruns by itself).
 
 **Fonts and math.** Geist is the body font, including `\textbf` and `\textit`.
 Ortica sets the title, the headings and `\emph` (the "key idea"). Geist Mono sets
