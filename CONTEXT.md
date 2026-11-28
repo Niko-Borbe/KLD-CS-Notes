@@ -130,10 +130,10 @@ warns and falls back to Latin Modern.
   16 cm wide. Notes go on the right (`\reversemarginpar` for the left).
   0.5 cm is inside many printers' unprintable zone.
 - `fancyhdr` header at 10 pt, left: class section code (Geist Mono italic;
-  `\coursecode`, alias `\classsection`) + course name (Geist bold); second line
+  `\coursecode`, alias `\classsection`) + course name (Geist bold, `\large`: one size above the class section); second line
   `Section N: full title` (Ortica). Right: author, then date. A rule under the
   header. A long section title **wraps onto more lines (it is not shrunk)**; the
-  header has `headheight` 48pt, room for four lines (a three-line title), and the
+  header has `headheight` 52pt, room for four lines (a three-line title), and the
   date stays level with the last left line.
 - Footer (8 pt), left: copyright notice (Geist Mono), and under it *A work from
   the KLD CS Notes series* in `\emph` (Ortica); right: `page of pages` on the
@@ -178,7 +178,7 @@ Gotchas already hit and fixed (do not reintroduce):
   `\leavevmode`); the current header uses `\parbox`es and avoids this.
 - Nested `\textit` inside `\emph` warned about a missing Ortica italic; Ortica's
   italic faces are mapped to its upright ones.
-- `\headheight` (48pt) and `\footskip` (19pt) must cover the wrapped header and the two-line footer; fancyhdr warns if they are too small.
+- `\headheight` (52pt) and `\footskip` (19pt) must cover the wrapped header and the two-line footer; fancyhdr warns if they are too small.
 
 ## 7. Status
 

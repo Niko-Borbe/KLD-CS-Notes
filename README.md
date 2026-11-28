@@ -109,7 +109,7 @@ unprintable area of many printers.
 
 | | Left | Right |
 | --- | --- | --- |
-| Header, line 1 | class section (Geist Mono italic), course name (Geist bold) | author |
+| Header, line 1 | class section (Geist Mono italic), course name (Geist bold, one size larger) | author |
 | Header, line 2 | `Section N: section title` (Ortica); the note's title on the first page | date |
 | Footer, line 1 | copyright notice (Geist Mono) | `page of pages` |
 | Footer, line 2 | *A work from the KLD CS Notes series* (`\emph`, Ortica) | |

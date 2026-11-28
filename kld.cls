@@ -40,7 +40,7 @@
 \RequirePackage[a4paper, includeall,
   top=2cm, bottom=0.5cm, left=0.5cm, right=0.5cm,
   marginparwidth=3.5cm, marginparsep=0.5cm,
-  headheight=48pt, headsep=8pt, footskip=19pt]{geometry}
+  headheight=52pt, headsep=8pt, footskip=19pt]{geometry}
 \RequirePackage{amsmath}   % before unicode-math, which is loaded with the fonts
 \RequirePackage{fontspec}
 
@@ -205,7 +205,7 @@
   \renewcommand\headrulewidth{0.4pt}%
   \renewcommand\footrulewidth{0pt}%
   \fancyhead[L]{\parbox[b]{0.62\headwidth}{\raggedright\normalsize
-    \strut{\kld@codefont\kld@coursecode}\ {\bfseries\kld@coursename}\\
+    \strut{\kld@codefont\kld@coursecode}\ {\large\bfseries\kld@coursename}\\
     \kld@ortica\rightmark}}%
   \fancyhead[R]{\parbox[b]{0.36\headwidth}{\raggedleft\normalsize
     \strut\kld@author\\  % \strut: the line exists even without an \author
