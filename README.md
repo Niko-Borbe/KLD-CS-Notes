@@ -91,7 +91,7 @@ Conventions:
 ## Daily workflow
 
 ```sh
-scripts/new-course.sh "Computer Architecture" BSCS203          # once per course
+scripts/new-course.sh "Computer Architecture" BSCS203          # course + your class section
 scripts/new-section.sh computer-architecture "Number Systems"  # one per section
 nvim computer-architecture/sections/a-number-systems.tex       # :w builds the PDF
 git add -A && git commit -m "computer-architecture: number systems" && git push
@@ -130,7 +130,7 @@ the headings are:
 
 | Command | What it is | Numbering | Look |
 | --- | --- | --- | --- |
-| `\section` | a main part of the course | letters: A, B, C ... | very large, Ortica bold |
+| `\section` | a main part of the course | letters: `A)`, `B)`, `C)` ... in the heading | very large, Ortica bold |
 | `\subsection` | a specific topic | A.1, A.2, B.1 ... | Ortica bold |
 | `\subsubsection` | a part of a topic | A.1.1 ... | Ortica bold |
 
@@ -160,7 +160,7 @@ inside the unprintable area of many printers.
 
 | | Left | Right |
 | --- | --- | --- |
-| Header, line 1 | class section (Geist Mono italic), course name (Geist bold, one size larger) | author |
+| Header, line 1 | class section, e.g. BSCS203 (Geist Mono italic), course name (Geist bold, one size larger) | author |
 | Header, line 2 | `Section A: section title` (Ortica) | date |
 | Footer, line 1 | copyright notice (Geist Mono) | `page of pages` |
 | Footer, line 2 | *A work from the KLD CS Notes series* (`\emph`, Ortica) | |
@@ -169,8 +169,9 @@ A rule runs under the header. The header is two lines at 10 pt. A section title
 too long for one line wraps upwards into the top margin, so it never pushes the
 text down. The values come from:
 
-- `course.tex` in the course directory: `\coursecode{BSCS203}` (the class
-  section; `\classsection` is the same command) and
+- `course.tex` in the course directory: `\classsection{BSCS203}` (your class
+  section, i.e. the group that wrote the notes; `\coursecode` is the old name
+  of the same command) and
   `\course{Computer Architecture}` (optionally `\author{...}`,
   `\copyrightnotice{...}` or `\seriesname{...}` for the whole course);
 - `main.tex`: `\author` and `\date` (which defaults to today);

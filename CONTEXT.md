@@ -7,7 +7,7 @@ can continue without the earlier chat. For the public-facing description see
 items behind it.
 
 *Last updated: 2026-11-28 (class renamed, two-line header, no title, lettered
-sections, main file + imported sections). Keep this file current: update it
+sections `A)`, class-section label, main file + imported sections). Keep this file current: update it
 whenever a decision, a file or the status changes (see "Maintaining this
 file").*
 
@@ -83,7 +83,7 @@ KLD-CS-Notes/
 ├── kld-cs-notes.cls         the document class (this project's notes format)
 ├── fonts/                   Geist, Geist Mono, Ortica, Lete Sans Math + OFL licenses + README.md
 ├── computer-architecture/   one directory per course = one document
-│   ├── course.tex           \coursecode and \course (page header); auto-loaded by the class
+│   ├── course.tex           \classsection and \course (page header); auto-loaded by the class
 │   ├── main.tex             \documentclass, \author, \input of the sections
 │   ├── README.md            course references
 │   └── sections/            one file per \section: a-number-systems.tex, b-...
@@ -177,7 +177,9 @@ in `fonts/` but not loaded.
 - **No title block.** A document starts directly with its first `\section`;
   `\maketitle` only warns. (`\title` is not used.)
 - `\section` = a main part of the course: **lettered** (A, B, C...), very large
-  (`\Huge`, Ortica Bold, ragged right); it is the section shown in the header.
+  (`\Huge`, Ortica Bold, ragged right); the heading prints `A)  Title` (the
+  parenthesis only in the heading, via `\@seccntformat`; subsections stay `A.1`);
+  the header shows `Section A: Title`.
 - `\subsection` = a specific topic: **Arabic** under the letter (A.1, A.2, B.1),
   `\Large`; `\subsubsection` A.1.1 (`\large`).
 - Because letters/numbers are automatic, separate files per section would
@@ -194,7 +196,7 @@ in `fonts/` but not loaded.
   16 cm wide. Notes go on the right (`\reversemarginpar` for the left).
   0.5 cm is inside many printers' unprintable zone.
 - `fancyhdr` header, **two lines**, 10 pt. Left: class section code (Geist Mono
-  italic; `\coursecode`, alias `\classsection`) + course name (Geist bold,
+  italic; `\classsection`, old alias `\coursecode`) + course name (Geist bold,
   `\large`: one size above the code); second line `Section A: full title`
   (Ortica). Right: author, then date. A rule under the header. `headheight` is
   32pt (two lines). The header boxes are `\smash[t]`ed, so a section title too
@@ -204,9 +206,10 @@ in `fonts/` but not loaded.
   the KLD CS Notes series* in `\emph` (Ortica; the series name is `\seriesname`);
   right: `page of pages` on the copyright line. The boxes are bottom-aligned so
   the second line stays inside the 0.5 cm bottom margin (`footskip` 19pt).
-- Interpretations made where the request was ambiguous: "BSCS203" is the course
-  code, which the owner calls the "class" section (`\coursecode`, alias
-  `\classsection`), "Course" the course name (`\course`), "current date" is
+- "BSCS203" is the owner's **class section** (their student group), shown to
+  mark which group made the notes (a proud "our section is the best" label); it
+  is not a course code (`\classsection`, old alias `\coursecode`). The other
+  interpretations: "Course" is the course name (`\course`), "current date" is
   `\date` (defaults to `\today`), the header's section line follows `\section`
   only, the copyright defaults to "Copyright © <year> <author>"
   (`\copyrightnotice{...}` overrides).
@@ -221,7 +224,7 @@ in `fonts/` but not loaded.
   `\setmathtt` to Geist Mono.
 - Headings (`\section`..`\subparagraph`) and `\emph` are redefined for the
   font roles above; `\thesection` is `\Alph{section}`.
-- Metadata: `\coursecode`, `\course`, `\copyrightnotice`, `\seriesname`, plus
+- Metadata: `\classsection`, `\course`, `\copyrightnotice`, `\seriesname`, plus
   private copies of `\author` and `\date` (`\csn@author`, `\csn@date`) for the
   header and footer.
 - `course.tex` next to `main.tex` is loaded with `\InputIfFileExists`; `main.tex`
@@ -261,9 +264,8 @@ Done:
 
 Open / next:
 
-- **Real course codes:** `computer-architecture/course.tex` and
-  `operating-systems/course.tex` use the placeholder `CODE000`. (`BSCS203` was
-  the owner's example; which course it belongs to is unknown.)
+- **Class section:** both `course.tex` files use `\classsection{BSCS203}` (the
+  owner's group); correct it if another course is taught to a different section.
 - **Author:** `main.tex` files use `\author{}`, so author and copyright holder
   are blank until set (in `main.tex` or `course.tex`).
 - Callout and code environments for the format (the class has a TODO).

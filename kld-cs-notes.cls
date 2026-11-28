@@ -128,6 +128,14 @@
 % --- Several files can be \input into one main file (see the README); the
 % --- letters and numbers then run on across them.
 \renewcommand\thesection{\Alph{section}}
+% In the heading itself the section letter gets a parenthesis ("A)  Title"); the
+% subsections keep "A.1".
+% (This runs inside an \edef, so it must stay expandable: no \def here.)
+\@namedef{csn@paren@section}{}
+\renewcommand\@seccntformat[1]{%
+  \csname the#1\endcsname
+  \ifcsname csn@paren@#1\endcsname)\fi
+  \quad}
 \renewcommand\section{\@startsection{section}{1}{\z@}%
   {-4ex \@plus -1ex \@minus -.2ex}%
   {2.5ex \@plus.2ex}%
@@ -151,10 +159,11 @@
 
 % --- Course metadata, shown in the page header. Set it once per course in
 % --- <course-dir>/course.tex, which is loaded automatically (see the end).
-\gdef\csn@coursecode{}
+\gdef\csn@classsection{}
 \gdef\csn@coursename{}
-\newcommand\coursecode[1]{\gdef\csn@coursecode{#1}}  % e.g. \coursecode{BSCS203}
-\let\classsection\coursecode                          % same thing: the class section
+% The class section is the student group that made the notes, e.g. BSCS203.
+\newcommand\classsection[1]{\gdef\csn@classsection{#1}}  % e.g. \classsection{BSCS203}
+\let\coursecode\classsection                              % old name, same thing
 \newcommand\course[1]{\gdef\csn@coursename{#1}}      % e.g. \course{Computer Architecture}
 \gdef\csn@copyright{Copyright \copyright\ \the\year\ \csn@author}
 \newcommand\copyrightnotice[1]{\gdef\csn@copyright{#1}}
@@ -193,7 +202,7 @@
   \renewcommand\headrulewidth{0.4pt}%
   \renewcommand\footrulewidth{0pt}%
   \fancyhead[L]{\smash[t]{\parbox[b]{0.66\headwidth}{\raggedright\normalsize
-    \strut{\csn@codefont\csn@coursecode}\ {\large\bfseries\csn@coursename}\\
+    \strut{\csn@codefont\csn@classsection}\ {\large\bfseries\csn@coursename}\\
     \csn@ortica\rightmark}}}%
   \fancyhead[R]{\smash[t]{\parbox[b]{0.32\headwidth}{\raggedleft\normalsize
     \strut\csn@author\\  % \strut: the line exists even without an \author
@@ -217,7 +226,7 @@
 % without it, hyperref fails to build the PDF bookmark when unicode-math is used.
 \RequirePackage[hidelinks,psdextra]{hyperref}
 
-% Per-course settings (\coursecode, \course, and optionally \author,
+% Per-course settings (\classsection, \course, and optionally \author,
 % \copyrightnotice or \seriesname) live in course.tex next to main.tex. It is
 % loaded here if it exists; the main file can override any of it in its
 % preamble.
