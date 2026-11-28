@@ -36,12 +36,14 @@
 % --- to the whole body (header, text, footer and the margin-note column), so
 % --- the text block is 21 - 0.5 - 0.5 - 0.5 - 3.5 = 16 cm wide, with a 3.5 cm
 % --- column for \marginpar notes, 0.5 cm to its left. Notes go on the right
-% --- (use \reversemarginpar for the left).
+% --- (use \reversemarginpar for the left). `footskip` (34pt) is the distance
+% --- from the bottom of the text to the footer's last baseline: the two-line
+% --- footer needs about 19pt, the rest is the gap above the footer rule.
 \ifcsn@frame\PassOptionsToPackage{showframe}{geometry}\fi
 \RequirePackage[a4paper, includeall,
   top=2cm, bottom=0.5cm, left=0.5cm, right=0.5cm,
   marginparwidth=3.5cm, marginparsep=0.5cm,
-  headheight=32pt, headsep=8pt, footskip=19pt]{geometry}
+  headheight=32pt, headsep=8pt, footskip=34pt]{geometry}
 \RequirePackage{amsmath}   % before unicode-math, which is loaded with the fonts
 \RequirePackage{fontspec}
 
@@ -189,6 +191,7 @@
     {\the\numexpr\value{page}-1\relax}}}
 
 % --- Running header and footer (fancyhdr)
+% ---   (a thin rule under the header and another above the footer)
 % ---   header, left:  <class section> (Geist Mono italic) <course> (Geist bold)
 % ---                  Section A: <section title> (Ortica)
 % ---          right:  author, date; a rule underneath
@@ -202,7 +205,7 @@
 \newcommand\csn@pagestyle{%
   \fancyhf{}%
   \renewcommand\headrulewidth{0.4pt}%
-  \renewcommand\footrulewidth{0pt}%
+  \renewcommand\footrulewidth{0.4pt}%
   \fancyhead[L]{\smash[t]{\parbox[b]{0.66\headwidth}{\raggedright\normalsize
     \strut{\csn@codefont\csn@classsection}\ {\large\bfseries\csn@coursename}\\
     \csn@ortica\rightmark}}}%
@@ -234,6 +237,30 @@
 % preamble.
 \InputIfFileExists{course.tex}{}{}
 
-% TODO: callout and code environments.
+% --- Margin notes (the 3.5 cm column to the right of the text)
+% ---   \marginnote{text}          a textual note on a grey background
+% ---   \marginref{Figure 2.9}{Truth table with multiple TRUE minterms}
+% ---                              a reference to a figure, table, equation ...
+% ---                              with no background; the caption is optional:
+% ---                              \marginref{Table 3.1}
+% --- Colours (change them with \definecolor in main.tex or course.tex):
+% ---   csn-note-bg  grey of the \marginnote box
+% ---   csn-ref      colour of the label in \marginref
+\RequirePackage{xcolor}
+\definecolor{csn-note-bg}{gray}{0.85}
+\definecolor{csn-ref}{rgb}{0.05,0.42,0.68}
+\newcommand\marginnote[1]{%
+  \marginpar{%
+    \setlength\fboxsep{4pt}%
+    \colorbox{csn-note-bg}{%
+      \parbox{\dimexpr\marginparwidth-2\fboxsep\relax}{%
+        \raggedright\footnotesize\strut #1\strut}}}}
+\NewDocumentCommand\marginref{m g}{%
+  \marginpar{%
+    \raggedright\footnotesize\bfseries
+    {\color{csn-ref}#1}%
+    \IfValueT{#2}{\ #2}}}
+
+% TODO: code environments (callouts are \marginnote and \marginref for now).
 
 \endinput

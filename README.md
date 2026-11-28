@@ -159,6 +159,19 @@ geometry frames are drawn (`showframe`) while the layout is being worked out;
 use `\documentclass[noframe]{kld-cs-notes}` to hide them. Note that 0.5 cm is
 inside the unprintable area of many printers.
 
+**Margin notes.** Two macros put things in the margin column:
+
+- `\marginnote{text}`: a textual note on a grey background, like the shaded
+  asides in the books. Example: `\marginnote{Canonical form is just a fancy word
+  for standard form.}`
+- `\marginref{Figure 2.9}{Truth table with multiple TRUE minterms}`: a pointer
+  to a figure, table or equation, with no background: the label in colour, the
+  caption in bold. The caption is optional: `\marginref{Table 3.1}`.
+
+The colours are `csn-note-bg` and `csn-ref`; change them with `\definecolor`
+in `main.tex` or `course.tex`. Both macros wrap `\marginpar`, so they go in the
+paragraph they belong to (not inside a heading).
+
 **Header and footer** (`fancyhdr`):
 
 | | Left | Right |
@@ -168,7 +181,8 @@ inside the unprintable area of many printers.
 | Footer, line 1 | copyright notice (Geist Mono) | `page of pages` |
 | Footer, line 2 | *A work from the KLD CS Notes series* (`\emph`, Ortica) | |
 
-A rule runs under the header. The header is two lines at 10 pt. A section title
+A thin rule runs under the header and another above the footer. The header is
+two lines at 10 pt. A section title
 too long for one line wraps upwards into the top margin, so it never pushes the
 text down. The values come from:
 
@@ -219,5 +233,5 @@ all rights to them stay with their authors.
 
 ## Roadmap
 
-- Finish the class (callouts, code listings)
+- Finish the class (code listings)
 - Build PDFs on GitHub Actions and publish them as release assets

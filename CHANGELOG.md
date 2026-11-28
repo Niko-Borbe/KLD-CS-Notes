@@ -19,7 +19,7 @@ file.
    and give it the next patch number.
 2. Fill in the one-line summary, what you will notice, and the files touched.
 3. Commit with a short message that points here, for example
-   `Patch 12: tighten header spacing`. No long message needed.
+   `Patch 13: tighten header spacing`. No long message needed.
 
 ## Naming patch files
 
@@ -35,6 +35,27 @@ Patch files in `patches/` are named `NN-what-it-does.patch`:
 ---
 
 ## Patches
+
+### Patch 12: Footer rule, footer gap and margin macros
+*2026-11-28 · Minor · `patches/12-add-footer-rule-and-margin-macros.patch`*
+
+The footer now has a rule like the header, more air above it, and there are two
+new macros for the margin column.
+
+- A thin rule above the footer, the same weight as the one under the header.
+- More space between the text and the footer (`footskip` 19pt to 34pt). The
+  text block on each page is about 15pt shorter because of it.
+- `\marginnote{text}`: a textual note on a grey background, like the shaded
+  asides in the books.
+- `\marginref{Figure 2.9}{Caption}`: a reference to a figure, table or equation,
+  no background; the label is blue and bold, the caption bold. The caption is
+  optional: `\marginref{Table 3.1}`.
+- Colours are `csn-note-bg` and `csn-ref`; override them with `\definecolor`.
+- The "callout" TODO in the class is reduced to code environments only.
+
+If the gap is too big or small, change `footskip=34pt` in `kld-cs-notes.cls`.
+
+Files: `kld-cs-notes.cls`, `README.md`, `CONTEXT.md`, `CHANGELOG.md`
 
 ### Patch 11: Tune math font size
 *2026-11-28 · Minor · `patches/11-tune-math-font-scale.patch`*

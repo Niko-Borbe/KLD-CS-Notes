@@ -1,0 +1,207 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 73e91e1..96d6109 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -19,7 +19,7 @@ file.
+    and give it the next patch number.
+ 2. Fill in the one-line summary, what you will notice, and the files touched.
+ 3. Commit with a short message that points here, for example
+-   `Patch 12: tighten header spacing`. No long message needed.
++   `Patch 13: tighten header spacing`. No long message needed.
+ 
+ ## Naming patch files
+ 
+@@ -36,6 +36,27 @@ Patch files in `patches/` are named `NN-what-it-does.patch`:
+ 
+ ## Patches
+ 
++### Patch 12: Footer rule, footer gap and margin macros
++*2026-11-28 · Minor · `patches/12-add-footer-rule-and-margin-macros.patch`*
++
++The footer now has a rule like the header, more air above it, and there are two
++new macros for the margin column.
++
++- A thin rule above the footer, the same weight as the one under the header.
++- More space between the text and the footer (`footskip` 19pt to 34pt). The
++  text block on each page is about 15pt shorter because of it.
++- `\marginnote{text}`: a textual note on a grey background, like the shaded
++  asides in the books.
++- `\marginref{Figure 2.9}{Caption}`: a reference to a figure, table or equation,
++  no background; the label is blue and bold, the caption bold. The caption is
++  optional: `\marginref{Table 3.1}`.
++- Colours are `csn-note-bg` and `csn-ref`; override them with `\definecolor`.
++- The "callout" TODO in the class is reduced to code environments only.
++
++If the gap is too big or small, change `footskip=34pt` in `kld-cs-notes.cls`.
++
++Files: `kld-cs-notes.cls`, `README.md`, `CONTEXT.md`, `CHANGELOG.md`
++
+ ### Patch 11: Tune math font size
+ *2026-11-28 · Minor · `patches/11-tune-math-font-scale.patch`*
+ 
+diff --git a/CONTEXT.md b/CONTEXT.md
+index f1574d3..9d0de1d 100644
+--- a/CONTEXT.md
++++ b/CONTEXT.md
+@@ -6,7 +6,7 @@ can continue without the earlier chat. For the public-facing description see
+ `README.md`; this file adds the decisions, constraints, internals and open
+ items behind it.
+ 
+-*Last updated: 2026-11-28 (changelog added; synced with the GitHub repo; class renamed, two-line header, no title, lettered
++*Last updated: 2026-11-28 (footer rule and gap, \marginnote and \marginref; changelog added; synced with the GitHub repo; class renamed, two-line header, no title, lettered
+ sections `A)`, class-section label, main file + imported sections). Keep this file current: update it
+ whenever a decision, a file or the status changes (see "Maintaining this
+ file").*
+@@ -206,14 +206,16 @@ in `fonts/` but not loaded.
+ - `fancyhdr` header, **two lines**, 10 pt. Left: class section code (Geist Mono
+   italic; `\classsection`, old alias `\coursecode`) + course name (Geist bold,
+   `\large`: one size above the code); second line `Section A: full title`
+-  (Ortica). Right: author, then date. A rule under the header. `headheight` is
++  (Ortica). Right: author, then date. A rule under the header, and a rule above the footer. `headheight` is
+   32pt (two lines). The header boxes are `\smash[t]`ed, so a section title too
+   long for one line wraps **upwards into the top margin** (no shrinking, no
+   pushing the text down, no fancyhdr `\headheight` warning).
+ - Footer (8 pt), left: copyright notice (Geist Mono), and under it *A work from
+   the KLD CS Notes series* in `\emph` (Ortica; the series name is `\seriesname`);
+   right: `page of pages` on the copyright line. The boxes are bottom-aligned so
+-  the second line stays inside the 0.5 cm bottom margin (`footskip` 19pt).
++  the second line stays inside the 0.5 cm bottom margin. `footskip` is 34pt: the
++  footer needs about 19pt, the rest is the gap between the text and the footer
++  rule (the text block gets shorter by the same amount).
+ - "BSCS203" is the owner's **class section** (their student group), shown to
+   mark which group made the notes (a proud "our section is the best" label); it
+   is not a course code (`\classsection`, old alias `\coursecode`). The other
+@@ -231,6 +233,12 @@ in `fonts/` but not loaded.
+   and Geist Mono use `Scale=MatchLowercase`; math is Lete Sans Math at a fixed
+   `Scale=1.07` (its capitals then match Geist's; `MatchLowercase` made math
+   capitals and digits about 10% too tall), with `\setmathtt` to Geist Mono.
++- Margin macros (the 3.5 cm column): `\marginnote{text}` wraps `\marginpar` in a
++  `\colorbox` (grey, colour `csn-note-bg`, `\fboxsep` 4pt, `\parbox` of
++  `\marginparwidth` minus the padding, footnotesize); `\marginref{label}{caption}`
++  is a plain bold footnotesize `\marginpar` with the label in `csn-ref` blue and
++  an optional caption (`\NewDocumentCommand`, argument type `g`). `xcolor` is
++  loaded for this.
+ - Headings (`\section`..`\subparagraph`) and `\emph` are redefined for the
+   font roles above; `\thesection` is `\Alph{section}`.
+ - Metadata: `\classsection`, `\course`, `\copyrightnotice`, `\seriesname`, plus
+@@ -278,7 +286,8 @@ Open / next:
+   owner's group); correct it if another course is taught to a different section.
+ - **Author:** `main.tex` files use `\author{}`, so author and copyright holder
+   are blank until set (in `main.tex` or `course.tex`).
+-- Callout and code environments for the format (the class has a TODO).
++- Code environments for the format (the class has a TODO). Margin callouts are
++  done: `\marginnote` and `\marginref` (see section 6).
+ - Optional GitHub Actions workflow to build PDFs and publish them as release
+   assets.
+ - Decide when to turn `showframe` off by default.
+diff --git a/README.md b/README.md
+index 8f80508..f337824 100644
+--- a/README.md
++++ b/README.md
+@@ -159,6 +159,19 @@ geometry frames are drawn (`showframe`) while the layout is being worked out;
+ use `\documentclass[noframe]{kld-cs-notes}` to hide them. Note that 0.5 cm is
+ inside the unprintable area of many printers.
+ 
++**Margin notes.** Two macros put things in the margin column:
++
++- `\marginnote{text}`: a textual note on a grey background, like the shaded
++  asides in the books. Example: `\marginnote{Canonical form is just a fancy word
++  for standard form.}`
++- `\marginref{Figure 2.9}{Truth table with multiple TRUE minterms}`: a pointer
++  to a figure, table or equation, with no background: the label in colour, the
++  caption in bold. The caption is optional: `\marginref{Table 3.1}`.
++
++The colours are `csn-note-bg` and `csn-ref`; change them with `\definecolor`
++in `main.tex` or `course.tex`. Both macros wrap `\marginpar`, so they go in the
++paragraph they belong to (not inside a heading).
++
+ **Header and footer** (`fancyhdr`):
+ 
+ | | Left | Right |
+@@ -168,7 +181,8 @@ inside the unprintable area of many printers.
+ | Footer, line 1 | copyright notice (Geist Mono) | `page of pages` |
+ | Footer, line 2 | *A work from the KLD CS Notes series* (`\emph`, Ortica) | |
+ 
+-A rule runs under the header. The header is two lines at 10 pt. A section title
++A thin rule runs under the header and another above the footer. The header is
++two lines at 10 pt. A section title
+ too long for one line wraps upwards into the top margin, so it never pushes the
+ text down. The values come from:
+ 
+@@ -219,5 +233,5 @@ all rights to them stay with their authors.
+ 
+ ## Roadmap
+ 
+-- Finish the class (callouts, code listings)
++- Finish the class (code listings)
+ - Build PDFs on GitHub Actions and publish them as release assets
+diff --git a/kld-cs-notes.cls b/kld-cs-notes.cls
+index 8a3cf38..7b20517 100644
+--- a/kld-cs-notes.cls
++++ b/kld-cs-notes.cls
+@@ -36,12 +36,14 @@
+ % --- to the whole body (header, text, footer and the margin-note column), so
+ % --- the text block is 21 - 0.5 - 0.5 - 0.5 - 3.5 = 16 cm wide, with a 3.5 cm
+ % --- column for \marginpar notes, 0.5 cm to its left. Notes go on the right
+-% --- (use \reversemarginpar for the left).
++% --- (use \reversemarginpar for the left). `footskip` (34pt) is the distance
++% --- from the bottom of the text to the footer's last baseline: the two-line
++% --- footer needs about 19pt, the rest is the gap above the footer rule.
+ \ifcsn@frame\PassOptionsToPackage{showframe}{geometry}\fi
+ \RequirePackage[a4paper, includeall,
+   top=2cm, bottom=0.5cm, left=0.5cm, right=0.5cm,
+   marginparwidth=3.5cm, marginparsep=0.5cm,
+-  headheight=32pt, headsep=8pt, footskip=19pt]{geometry}
++  headheight=32pt, headsep=8pt, footskip=34pt]{geometry}
+ \RequirePackage{amsmath}   % before unicode-math, which is loaded with the fonts
+ \RequirePackage{fontspec}
+ 
+@@ -189,6 +191,7 @@
+     {\the\numexpr\value{page}-1\relax}}}
+ 
+ % --- Running header and footer (fancyhdr)
++% ---   (a thin rule under the header and another above the footer)
+ % ---   header, left:  <class section> (Geist Mono italic) <course> (Geist bold)
+ % ---                  Section A: <section title> (Ortica)
+ % ---          right:  author, date; a rule underneath
+@@ -202,7 +205,7 @@
+ \newcommand\csn@pagestyle{%
+   \fancyhf{}%
+   \renewcommand\headrulewidth{0.4pt}%
+-  \renewcommand\footrulewidth{0pt}%
++  \renewcommand\footrulewidth{0.4pt}%
+   \fancyhead[L]{\smash[t]{\parbox[b]{0.66\headwidth}{\raggedright\normalsize
+     \strut{\csn@codefont\csn@classsection}\ {\large\bfseries\csn@coursename}\\
+     \csn@ortica\rightmark}}}%
+@@ -234,6 +237,30 @@
+ % preamble.
+ \InputIfFileExists{course.tex}{}{}
+ 
+-% TODO: callout and code environments.
++% --- Margin notes (the 3.5 cm column to the right of the text)
++% ---   \marginnote{text}          a textual note on a grey background
++% ---   \marginref{Figure 2.9}{Truth table with multiple TRUE minterms}
++% ---                              a reference to a figure, table, equation ...
++% ---                              with no background; the caption is optional:
++% ---                              \marginref{Table 3.1}
++% --- Colours (change them with \definecolor in main.tex or course.tex):
++% ---   csn-note-bg  grey of the \marginnote box
++% ---   csn-ref      colour of the label in \marginref
++\RequirePackage{xcolor}
++\definecolor{csn-note-bg}{gray}{0.85}
++\definecolor{csn-ref}{rgb}{0.05,0.42,0.68}
++\newcommand\marginnote[1]{%
++  \marginpar{%
++    \setlength\fboxsep{4pt}%
++    \colorbox{csn-note-bg}{%
++      \parbox{\dimexpr\marginparwidth-2\fboxsep\relax}{%
++        \raggedright\footnotesize\strut #1\strut}}}}
++\NewDocumentCommand\marginref{m g}{%
++  \marginpar{%
++    \raggedright\footnotesize\bfseries
++    {\color{csn-ref}#1}%
++    \IfValueT{#2}{\ #2}}}
++
++% TODO: code environments (callouts are \marginnote and \marginref for now).
+ 
+ \endinput

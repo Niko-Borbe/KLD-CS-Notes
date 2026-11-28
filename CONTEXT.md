@@ -6,7 +6,7 @@ can continue without the earlier chat. For the public-facing description see
 `README.md`; this file adds the decisions, constraints, internals and open
 items behind it.
 
-*Last updated: 2026-11-28 (changelog added; synced with the GitHub repo; class renamed, two-line header, no title, lettered
+*Last updated: 2026-11-28 (footer rule and gap, \marginnote and \marginref; changelog added; synced with the GitHub repo; class renamed, two-line header, no title, lettered
 sections `A)`, class-section label, main file + imported sections). Keep this file current: update it
 whenever a decision, a file or the status changes (see "Maintaining this
 file").*
@@ -206,14 +206,16 @@ in `fonts/` but not loaded.
 - `fancyhdr` header, **two lines**, 10 pt. Left: class section code (Geist Mono
   italic; `\classsection`, old alias `\coursecode`) + course name (Geist bold,
   `\large`: one size above the code); second line `Section A: full title`
-  (Ortica). Right: author, then date. A rule under the header. `headheight` is
+  (Ortica). Right: author, then date. A rule under the header, and a rule above the footer. `headheight` is
   32pt (two lines). The header boxes are `\smash[t]`ed, so a section title too
   long for one line wraps **upwards into the top margin** (no shrinking, no
   pushing the text down, no fancyhdr `\headheight` warning).
 - Footer (8 pt), left: copyright notice (Geist Mono), and under it *A work from
   the KLD CS Notes series* in `\emph` (Ortica; the series name is `\seriesname`);
   right: `page of pages` on the copyright line. The boxes are bottom-aligned so
-  the second line stays inside the 0.5 cm bottom margin (`footskip` 19pt).
+  the second line stays inside the 0.5 cm bottom margin. `footskip` is 34pt: the
+  footer needs about 19pt, the rest is the gap between the text and the footer
+  rule (the text block gets shorter by the same amount).
 - "BSCS203" is the owner's **class section** (their student group), shown to
   mark which group made the notes (a proud "our section is the best" label); it
   is not a course code (`\classsection`, old alias `\coursecode`). The other
@@ -231,6 +233,12 @@ in `fonts/` but not loaded.
   and Geist Mono use `Scale=MatchLowercase`; math is Lete Sans Math at a fixed
   `Scale=1.07` (its capitals then match Geist's; `MatchLowercase` made math
   capitals and digits about 10% too tall), with `\setmathtt` to Geist Mono.
+- Margin macros (the 3.5 cm column): `\marginnote{text}` wraps `\marginpar` in a
+  `\colorbox` (grey, colour `csn-note-bg`, `\fboxsep` 4pt, `\parbox` of
+  `\marginparwidth` minus the padding, footnotesize); `\marginref{label}{caption}`
+  is a plain bold footnotesize `\marginpar` with the label in `csn-ref` blue and
+  an optional caption (`\NewDocumentCommand`, argument type `g`). `xcolor` is
+  loaded for this.
 - Headings (`\section`..`\subparagraph`) and `\emph` are redefined for the
   font roles above; `\thesection` is `\Alph{section}`.
 - Metadata: `\classsection`, `\course`, `\copyrightnotice`, `\seriesname`, plus
@@ -278,7 +286,8 @@ Open / next:
   owner's group); correct it if another course is taught to a different section.
 - **Author:** `main.tex` files use `\author{}`, so author and copyright holder
   are blank until set (in `main.tex` or `course.tex`).
-- Callout and code environments for the format (the class has a TODO).
+- Code environments for the format (the class has a TODO). Margin callouts are
+  done: `\marginnote` and `\marginref` (see section 6).
 - Optional GitHub Actions workflow to build PDFs and publish them as release
   assets.
 - Decide when to turn `showframe` off by default.
