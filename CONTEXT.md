@@ -33,10 +33,12 @@ decision, a file or the status changes (see "Maintaining this file").*
   distribution), Termux's native TeX Live, `git` and `gh`. There is no desktop,
   no GUI PDF viewer on the phone, and no Mason (it cannot run on Android).
 - Engine: **LuaLaTeX** (needed for OpenType fonts via `fontspec`).
-  Build driver: **latexmk**. LSP: Termux's native **texlab** (installed with
+  Build on save: `lualatex` called directly from Neovim (see below). LSP: Termux's native **texlab** (installed with
   `pkg install texlab`, not Mason) with **chktex**. texlab does **not** build:
-  an autocmd in `config/texlab.lua` runs `latexmk -lualatex` on every `:w` (the
-  texlab build was unreliable on the phone). Formatter: latexindent.
+  an autocmd in `config/texlab.lua` runs `lualatex` on every `:w` (the texlab
+  build was unreliable on the phone; `latexmk` was dropped from the Neovim build
+  because it remembers a failed run in `.fdb_latexmk` and then reports "Nothing
+  to do ... gave an error in previous invocation", even for manual builds). Formatter: latexindent.
 - The owner's Termux has **TeX Live 2026** (seen in build logs). Testing in the
   cloud sandbox was on TeX Live 2023 (and Neovim 0.9.5 for the Lua), so
   anything version-dependent should be checked on the phone.
@@ -85,13 +87,12 @@ build output (`*.pdf`, `*.aux`, ...) is gitignored, only sources are committed.
 scripts/setup-termux.sh                                   # once
 scripts/new-course.sh "Computer Architecture" BSCS203     # once per course
 scripts/new-note.sh computer-architecture "Number Systems"
-nvim computer-architecture/01-number-systems.tex          # :w builds the PDF (latexmk)
+nvim computer-architecture/01-number-systems.tex          # :w builds the PDF (lualatex)
 git add -A && git commit -m "computer-architecture: number systems" && git push
 ```
 
-By hand: `latexmk <file>.tex` from anywhere in the repo, or plain
-`lualatex <file>.tex` from the note's directory (after setup). In Neovim:
-`<leader>cb` builds, `<leader>cc` cleans.
+By hand, from the note's directory: `lualatex <file>.tex` (twice) or
+`latexmk <file>.tex`. In Neovim: `<leader>cb` builds, `<leader>cc` cleans.
 
 How the pieces find each other (this is where bugs were):
 
@@ -104,12 +105,17 @@ How the pieces find each other (this is where bugs were):
   current directory / the file given until it finds `kld.cls`, adding that
   directory to `TEXINPUTS`.
 - Building on `:w`: `config/texlab.lua` defines a `BufWritePost *.tex` autocmd
-  that runs `latexmk -lualatex -interaction=nonstopmode -synctex=1
-  -file-line-error <file>` in the note's directory as a background job (a newer
-  save restarts it). It builds only files containing `\documentclass` (so not
-  `course.tex`), reports success or failure as a message, and puts errors from the
-  `.log` into the quickfix list. Commands: `:KldBuild`, `:KldBuildToggle`
-  (`vim.g.kld_autobuild`); keys `<leader>cb` (build), `<leader>cc` (clean).
+  that runs `lualatex -interaction=nonstopmode -synctex=1 -file-line-error
+  <file>` in the note's directory as a background job (a newer save restarts
+  it). It reruns lualatex (max 3 passes) while the `.aux` changes or the log asks
+  for a rerun (this fills in "page of N"). It sets `TEXINPUTS` to the directory
+  holding `kld.cls` (found by walking up from the note), so it needs neither the
+  `~/texmf` symlink nor `latexmkrc`. It builds only files containing
+  `\documentclass` (so not `course.tex`), reports success or failure as a
+  message, and puts errors from the `.log` into the quickfix list. Commands:
+  `:KldBuild`, `:KldClean` (removes build files, keeps the PDF),
+  `:KldBuildToggle` (`vim.g.kld_autobuild`); keys `<leader>cb`, `<leader>cc`.
+  `latexmk` and `config/latexmkrc` remain for command-line use.
 - `kld.cls` locates `fonts/` from its own location: it uses `kpse.find_file`
   and follows the symlink (`lfs.symlinkattributes`) back into the repo, in a
   `\directlua` block. Avoid `~` and `#` inside `\directlua`.
@@ -173,7 +179,7 @@ warns and falls back to Latin Modern.
 - `course.tex` in the note's directory is loaded with `\InputIfFileExists`, so
   every note in a course shares it and can override it in its own preamble.
 - Total pages: written to the `.aux` file at the end of the run, read on the
-  next run, so the first build shows "of ?" (latexmk reruns
+  next run, so the first pass shows "of ?" (the Neovim build reruns
   automatically).
 - Header and footer cells are `\parbox[b]` boxes (0.62 / 0.36 of `\headwidth` in the header, 0.7 / 0.28 in the footer), so text wraps inside them.
 
@@ -197,7 +203,7 @@ Done:
 
 - Repo scaffold, per-course directories, scripts (`setup-termux.sh`,
   `new-course.sh`, `new-note.sh`), configs, fonts and licenses, README.
-- texlab (language server + chktex) and a direct latexmk/lualatex build-on-save autocmd for Termux/LazyVim.
+- texlab (language server + chktex) and a direct lualatex build-on-save autocmd (with reruns) for Termux/LazyVim.
 - Fonts and math font integrated; page layout, header and footer implemented and
   tested (multi-page, margin notes, long titles, plain `lualatex`, latexmk,
   missing-font fallback, note without `course.tex` or `\author`).

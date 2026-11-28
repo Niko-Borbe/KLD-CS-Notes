@@ -44,7 +44,7 @@ Conventions:
 | Tool                  | Purpose                                                     |
 | --------------------- | ----------------------------------------------------------- |
 | LuaLaTeX (TeX Live)   | Engine; needed for OpenType fonts through `fontspec`        |
-| latexmk               | Build driver (runs LuaLaTeX as often as needed)             |
+| latexmk (optional)    | Command-line build driver (reruns LuaLaTeX as needed)       |
 | texlab                | LaTeX language server (diagnostics, completion, formatting) |
 | chktex                | Linter for common LaTeX mistakes                            |
 | latexindent           | Formatter                                                   |
@@ -83,15 +83,20 @@ nvim computer-architecture/01-number-systems.tex               # :w builds the P
 git add -A && git commit -m "computer-architecture: number systems" && git push
 ```
 
-Build by hand with `latexmk <file>.tex` from anywhere in the repo (a plain
-`lualatex <file>.tex` works too once the setup script has run).
-`latexmk -C <file>.tex` removes the build files.
+Build by hand with `lualatex <file>.tex` (run it twice for the "page of N"
+count) or `latexmk <file>.tex`, from the note's directory. If `latexmk` ever says
+"Nothing to do ... gave an error in previous invocation", it is remembering an
+earlier failed run: `latexmk -C <file>.tex` clears that state.
 
-In Neovim, every `:w` of a note runs `latexmk -lualatex` in the background (an
-autocmd in `config/texlab.lua`; texlab itself does not build). The result shows
-as a message (`Built 01-number-systems.pdf`), and on failure the errors go to the
-quickfix list (`:copen`). Files without `\documentclass`, such as `course.tex`,
-are not built. Commands: `:KldBuild` builds now, `:KldBuildToggle` turns
+In Neovim, every `:w` of a note runs `lualatex` directly in the background (an
+autocmd in `config/texlab.lua`; texlab itself does not build, and latexmk is not
+involved). It reruns lualatex, up to three passes, until the `.aux` file stops
+changing, which fills in "page of N". The result shows as a message
+(`Built 01-number-systems.pdf (2 passes)`); on failure the errors go to the
+quickfix list (`:copen`). It finds `kld.cls` by walking up from the note, so it
+does not depend on the setup script's links. Files without `\documentclass`,
+such as `course.tex`, are not built. Commands: `:KldBuild` builds now,
+`:KldClean` removes the build files (keeps the PDF), `:KldBuildToggle` turns
 auto-build on or off; keys `<leader>cb` builds and `<leader>cc` cleans.
 
 ## The `kld` class
@@ -133,7 +138,7 @@ the date stays level with the last one. The values come from:
   with `\copyrightnotice{...}`.
 
 The "of N" page count is written on the first run and read on the next, so the
-first build shows `of ?` (`latexmk` reruns by itself).
+first pass shows `of ?` (the Neovim build and `latexmk` rerun by themselves).
 
 **Fonts and math.** Geist is the body font, including `\textbf` and `\textit`.
 Ortica sets the title, the headings and `\emph` (the "key idea"). Geist Mono sets
